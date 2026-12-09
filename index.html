@@ -293,7 +293,7 @@ main>.wrap{z-index:1}
 /* niente barra di scorrimento: il sito scorre lo stesso, ma la pagina non si sposta quando compare */
 html{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
-html.measure .rise{animation:none!important}
+html.measure .rise,html.measure .work,html.measure .work *{animation:none!important;transition:none!important}
 </style>
 <main>
 <header class="hero">
@@ -499,28 +499,72 @@ html.measure .rise{animation:none!important}
       const rg = document.createRange(); rg.selectNodeContents(h);
       const rs = [...rg.getClientRects()].filter(r => r.width > 2), r = rs[rs.length - 1];
       const fs = parseFloat(getComputedStyle(h).fontSize);
-      return { x0: X(r.left) - fs * .08, x1: X(r.right) + fs * .12, y: Y(r.bottom) + fs * .06 };
+      return { el: h, x0: X(r.left) - fs * .08, x1: X(r.right) + fs * .12, y: Y(r.bottom) + fs * .06 };
     }).filter(m => m.y > start.y + 80);
+    // catalogo: le opere sono in colonne; tra una colonna e l'altra c'è sempre un corridoio vuoto.
+    // La pennellata scende lì dentro (così si vede sempre) e ogni tanto passa sotto un quadro,
+    // sottolineandolo, per spostarsi nel corridoio accanto.
+    const cat = [];
+    const grid = document.getElementById('grid');
+    if (grid) {
+      const ims = [...grid.querySelectorAll('.work .im')].map(e => { const r = e.getBoundingClientRect(); return { l: X(r.left), r: X(r.right), b: Y(r.bottom) }; }).filter(o => o.r > o.l);
+      const lefts = [...new Set(ims.map(o => Math.round(o.l)))].sort((a, b) => a - b);
+      if (lefts.length) {
+        const cols = lefts.map(l => ims.filter(o => Math.abs(o.l - l) < 2).sort((a, b) => a.b - b.b));
+        const gr = grid.getBoundingClientRect();
+        const lanes = [Math.max(6, X(gr.left) / 2)];
+        for (let i = 0; i < cols.length - 1; i++) lanes.push((cols[i][0].r + cols[i + 1][0].l) / 2);
+        lanes.push(Math.min(W - 6, (X(gr.right) + W) / 2));
+        // con almeno due corridoi interni non uso i bordi dello schermo
+        if (lanes.length > 3) cat.push({ lanes: lanes.slice(1, -1), cols: cols.slice(1, -1), top: Y(gr.top), bottom: Math.max(...ims.map(o => o.b)) });
+        else cat.push({ lanes, cols, top: Y(gr.top), bottom: Math.max(...ims.map(o => o.b)) });
+      }
+    }
+    const unders = []; // tratti più larghi: titoli e quadri sottolineati
     root.classList.remove('measure');
     const footer = document.querySelector('footer');
     const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 40;
     // percorso: scende lungo un margine, entra in orizzontale sotto il titolo, lo sottolinea tutto
     // ed esce dalla parte opposta, poi scende lungo l'altro margine (lati alterni, niente tornanti)
-    const mg = W < 600 ? 7 : Math.max(16, W * .04), pts = [start, { x: start.x + g.r * 2, y: start.y + g.r * 3.2 }];
+    const c0 = main.querySelector('.wrap'), cl = c0 ? X(c0.getBoundingClientRect().left) + parseFloat(getComputedStyle(c0).paddingLeft) : 16;
+    const mg = Math.max(6, Math.min(W * .04, cl / 2)), pts = [start, { x: start.x + g.r * 2, y: start.y + g.r * 3.2 }];
     let fromRight = start.x > W / 2, prev = { x: start.x, y: start.y + g.r * 3.2 };
     for (const m of marks) {
       const sx = fromRight ? W - mg : mg, dy = m.y - prev.y;
       const a = fromRight ? m.x1 : m.x0, b = fromRight ? m.x0 : m.x1, dir = fromRight ? -1 : 1;
-      pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: m.y - Math.min(160, dy * .3) });
+      if (!m.cont) pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: m.y - Math.min(160, dy * .3) });
       pts.push({ x: a - dir * Math.min(90, Math.abs(sx - a) * .5), y: m.y - 4 }, { x: a, y: m.y }, { x: (a + b) / 2, y: m.y + 2 }, { x: b, y: m.y - 1 });
-      pts.push({ x: b + dir * 60, y: m.y + 20 });
+      unders.push(m);
       prev = { x: b, y: m.y }; fromRight = !fromRight;
+      const C = m.el && m.el.closest('#catalogo') && cat[0];
+      if (!C) { pts.push({ x: b + dir * 60, y: m.y + 20 }); continue; }
+      // dentro il catalogo
+      const vh = innerHeight; let li = 0, best = 1e9;
+      C.lanes.forEach((x, i) => { const d = Math.abs(x - b); if (d < best) { best = d; li = i; } });
+      if (li === 0 && C.lanes.length > 2) li = 1; if (li === C.lanes.length - 1 && C.lanes.length > 2) li--;
+      let y = Math.max(m.y + 60, C.top - 20), ldir = li > C.lanes.length / 2 - 1 ? -1 : 1;
+      pts.push({ x: C.lanes[li], y: y });
+      for (let n = 0; n < 200; n++) {
+        if (li + ldir < 0 || li + ldir > C.lanes.length - 1) ldir = -ldir;
+        const col = C.cols[ldir > 0 ? li : li - 1]; if (!col) break;
+        const edge = li === 0 || li === C.lanes.length - 1; // sul bordo dello schermo ci resta il meno possibile
+        const want = y + vh * (edge ? .16 : .5), cand = col.filter(o => o.b > y + vh * (edge ? .08 : .3) && o.b < C.bottom - 40);
+        if (!cand.length) break;
+        const im = cand.reduce((p, o) => Math.abs(o.b - want) < Math.abs(p.b - want) ? o : p);
+        const yu = im.b + 19, near = ldir > 0 ? im.l : im.r, far = ldir > 0 ? im.r : im.l, nx = C.lanes[li + ldir];
+        pts.push({ x: C.lanes[li], y: yu - 110 }, { x: C.lanes[li] + ldir * 6, y: yu - 30 }, { x: near, y: yu }, { x: (near + far) / 2, y: yu + 2 }, { x: far, y: yu });
+        pts.push({ x: nx - ldir * 6, y: yu + 34 }, { x: nx, y: yu + 110 });
+        unders.push({ x0: Math.min(near, far), x1: Math.max(near, far), y: yu });
+        li += ldir; y = yu + 110;
+      }
+      pts.push({ x: C.lanes[li], y: C.bottom + 10 });
+      prev = { x: C.lanes[li], y: C.bottom + 10 }; fromRight = C.lanes[li] > W / 2;
     }
     const sx = fromRight ? W - mg : mg, dy = endY - prev.y;
     pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: prev.y + dy * .7 }, { x: W * .5, y: endY });
     P = resample(spline(pts)); N = P.length;
     // quanto è sottolineatura (tratto più largo e pieno) e quanto è percorso
-    const u = P.map(p => marks.some(m => Math.abs(p.y - m.y) < 9 && p.x > m.x0 - 6 && p.x < m.x1 + 6) ? 1 : 0);
+    const u = P.map(p => unders.some(m => Math.abs(p.y - m.y) < 9 && p.x > m.x0 - 6 && p.x < m.x1 + 6) ? 1 : 0);
     const us = u.map((_, i) => { let a = 0, c = 0; for (let j = i - 14; j <= i + 14; j++) if (j >= 0 && j < N) { a += u[j]; c++; } return a / c; });
     for (let i = 0; i < N; i++) {
       const a = P[Math.max(0, i - 2)], b = P[Math.min(N - 1, i + 2)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
