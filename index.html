@@ -5,7 +5,7 @@
 <meta name="description" content="Le opere di Sergio Masi: catalogo di 113 quadri e un museo 3D da visitare.">
 <meta charset="utf-8">
 <title>Sergio Masi</title>
-<meta property="og:image" content="img/hero.jpg">
+<meta property="og:image" content="img/hero.jpg"><link rel="preload" as="image" href="img/wall.jpg" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icona-192.png"><link rel="apple-touch-icon" sizes="180x180" href="img/icona-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Sergio Masi"><meta name="theme-color" content="#1a1612">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,10 +46,10 @@ main{position:relative;z-index:1}
 .hero .col.dn{animation-direction:reverse}
 .hero .set{display:flex;flex-direction:column;gap:var(--g,22px);padding-bottom:var(--g,22px)}
 @keyframes colUp{to{transform:translateY(-50%)}}
-.hero .set img{display:block;width:100%;height:auto;opacity:0;transform:scale(.96);box-shadow:0 14px 34px rgba(0,0,0,.7);
+.hero .set .t{display:block;width:100%;opacity:0;transform:scale(.96);box-shadow:0 14px 34px rgba(0,0,0,.7);background:#222 url(img/wall.jpg) no-repeat;background-size:var(--bs) auto;
   transition:opacity .8s ease,transform 1.2s var(--ease)}
 /* in apertura tutto nero: i quadri (già scaricati) si accendono solo quando il nome è scritto */
-.hero.lit .set img.ok{opacity:.62;transform:none}
+.hero.lit .wall.ok .t{opacity:.62;transform:none}
 /* buio al centro per il nome, bordi sfumati in alto e in basso */
 .hero .shade{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse 62% 50% at 50% 52%,rgba(0,0,0,.96) 0%,rgba(0,0,0,.9) 46%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.18) 100%),
@@ -334,12 +334,15 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   const hero = document.querySelector('.hero'), h1 = hero.querySelector('h1'), root = document.documentElement;
   // parete di quadri: colonne di opere scelte a caso, ogni colonna ripetuta due volte per scorrere senza fine
   const wall = hero.querySelector('.wall');
-  fetch('art.json').then(r => r.json()).then(d => {
-    const ids = Object.values(d.rooms).flatMap(r => r.ids).filter(id => d.meta[id]);
+  // tutti i quadri sono in un'unica immagine leggera (img/wall.jpg, ~550 KB): un solo download e si accendono tutti insieme
+  const AW = 140, AT = {'101':[1278,0,140,117],'102':[1420,0,140,168],'103':[1562,0,140,170],'104':[426,118,140,169],'105':[568,119,140,168],'107':[568,1093,140,168],'108':[710,119,140,118],'109':[1278,119,140,116],'110':[1136,458,140,119],'111':[1136,120,140,167],'112':[852,169,140,169],'113':[994,169,140,168],'114':[142,170,140,173],'115':[852,459,140,169],'116':[284,170,140,169],'117':[994,459,140,117],'118':[1420,170,140,167],'119':[0,460,140,126],'120':[284,460,140,119],'121':[710,1095,140,118],'122':[1136,1115,140,115],'123':[1562,461,140,117],'124':[142,466,140,116],'125':[710,476,140,168],'126':[1278,1180,140,118],'127':[0,171,140,167],'128':[0,1181,140,112],'129':[284,1187,140,117],'132':[1420,1188,140,121],'133':[1278,528,140,118],'135':[568,530,140,117],'136':[1420,577,140,118],'137':[1562,291,140,168],'138':[994,578,140,167],'139':[1136,579,140,118],'140':[1562,580,140,117],'141':[284,581,140,116],'142':[426,582,140,167],'143':[142,584,140,118],'144':[0,588,140,118],'145':[852,630,140,117],'146':[1562,172,140,117],'147':[1278,237,140,170],'149':[994,339,140,118],'151':[710,646,140,117],'152':[426,1064,140,139],'153':[994,1263,140,85],'157':[284,871,140,176],'170':[1278,648,140,140],'171':[568,649,140,172],'174':[1562,1197,140,114],'176':[1278,1074,140,104],'177':[1278,913,140,159],'178':[710,926,140,167],'179':[0,1083,140,96],'181':[142,1089,140,185],'183':[994,874,140,179],'184':[1136,1232,140,98],'082':[0,0,140,169],'087':[142,0,140,168],'088':[284,0,140,168],'091':[426,0,140,116],'092':[568,0,140,117],'093':[710,0,140,117],'097':[852,0,140,167],'098':[994,0,140,167],'099':[1136,0,140,118],'079':[710,239,140,116],'080':[426,289,140,119],'085':[568,289,140,118],'095':[1136,289,140,167],'048':[1420,339,140,116],'049':[0,340,140,118],'081':[852,340,140,117],'083':[284,341,140,117],'084':[142,345,140,119],'086':[710,357,140,117],'089':[568,409,140,119],'090':[1278,409,140,117],'094':[426,410,140,170],'096':[1420,457,140,118],'028':[1420,697,140,171],'046':[284,699,140,170],'047':[1136,699,140,169],'030':[1562,699,140,126],'031':[142,704,140,91],'034':[0,708,140,137],'036':[994,747,140,125],'037':[852,749,140,114],'038':[426,751,140,204],'039':[710,765,140,159],'040':[1278,790,140,121],'041':[142,797,140,171],'057':[568,823,140,116],'059':[1562,827,140,189],'061':[0,847,140,120],'062':[852,865,140,172],'064':[1136,870,140,243],'070':[1420,870,140,58],'032':[1420,930,140,113],'042':[568,941,140,150],'050':[426,957,140,105],'054':[0,969,140,112],'060':[142,970,140,117],'066':[1562,1018,140,177],'067':[852,1039,140,178],'068':[1420,1045,140,141],'071':[284,1049,140,136],'072':[994,1055,140,206],'055':[426,1205,140,107],'063':[710,1215,140,177],'065':[852,1219,140,159],'073':[568,1263,140,85]};
+  {
+    const ids = Object.keys(AT), d = { meta: Object.fromEntries(ids.map(id => [id, [AT[id][2], AT[id][3]]])) };
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
     const W = innerWidth, cw = Math.round(Math.min(210, Math.max(118, W / 6.4))), g = Math.round(cw * .14);
     const n = Math.ceil(Math.max(W, innerHeight) * 1.5 / (cw + g)) + 1;
-    wall.style.setProperty('--cw', cw + 'px'); wall.style.setProperty('--g', g + 'px');
+    const sc = cw / AW;
+    wall.style.setProperty('--cw', cw + 'px'); wall.style.setProperty('--g', g + 'px'); wall.style.setProperty('--bs', (1704 * sc).toFixed(1) + 'px');
     let k = 0;
     for (let c = 0; c < n; c++) {
       const col = document.createElement('div'); col.className = 'col' + (c % 2 ? ' dn' : '');
@@ -350,21 +353,16 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
       for (let s = 0; s < 2; s++) {
         const set = document.createElement('div'); set.className = 'set';
         for (const id of pick) {
-          const im = new Image(); im.alt = ''; im.decoding = 'async'; im.width = d.meta[id][0]; im.height = d.meta[id][1];
-          im.style.transitionDelay = (Math.random() * .3).toFixed(2) + 's';
-          im.onload = () => im.classList.add('ok'); im.dataset.src = 'art_s/' + id + '.jpg';
-          set.appendChild(im);
+          const [x, y, w, h] = AT[id], t = document.createElement('i'); t.className = 't';
+          t.style.cssText = `height:${(h * sc).toFixed(1)}px;background-position:${(-x * sc).toFixed(1)}px ${(-y * sc).toFixed(1)}px;transition-delay:${(Math.random() * .3).toFixed(2)}s`;
+          set.appendChild(t);
         }
         col.appendChild(set);
       }
       wall.appendChild(col);
     }
-    // prima si scaricano i quadri che si vedono, dal centro verso i bordi
-    const cx = innerWidth / 2, cy = innerHeight / 2, vis = [];
-    for (const im of wall.querySelectorAll('img')) { const r = im.getBoundingClientRect(); vis.push([Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy), im]); }
-    vis.sort((a, b) => a[0] - b[0]);
-    vis.forEach(([dd, im], i) => { if (i < 24) im.fetchPriority = 'high'; im.src = im.dataset.src; });
-  }).catch(() => {});
+    const im = new Image(); im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => wall.classList.add('ok')); im.src = 'img/wall.jpg';
+  }
 
   // scorrimento: 0 = tutto buio, 1 = buio sparito
   const pin = hero.parentElement; let pr = 0;
