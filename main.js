@@ -416,7 +416,7 @@ function buildRoom(R) {
   if (R.floor === 'parquet') fm.color = new THREE.Color(.88, .82, .78);
   if (R.floor === 'stone') fm.color = new THREE.Color(1.35, 1.32, 1.25);
   if (R.floor === 'marble') fm.color = new THREE.Color(1.15, 1.12, 1.08);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.userData.keep = true; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
+  fm.vertexColors = true; const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, Math.ceil(W / BK.step), Math.ceil(D / BK.step)), fm); R.floorMesh = floor; floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.userData.keep = true; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
   // muri
   let wallMat, uvScale;
   if (R.style === 'damask') {
@@ -439,7 +439,7 @@ function buildRoom(R) {
     for (const [a, b] of intervals) {
       const len = b - a; if (len < .01) continue;
       const mid = (a + b) / 2, p = si.pt(mid, WT / 2);
-      const geo = horiz ? new THREE.BoxGeometry(len, R.h, WT, 1, 10, 1) : new THREE.BoxGeometry(WT, R.h, len, 1, 10, 1);
+      const ns = Math.ceil(len / BK.step), nh = Math.ceil(R.h / .35); const geo = horiz ? new THREE.BoxGeometry(len, R.h, WT, ns, nh, 1) : new THREE.BoxGeometry(WT, R.h, len, 1, nh, ns);
       geos.push(worldUVBox(geo, new THREE.Vector3(p.x, R.h / 2, p.z), R.h, uvScale));
       if (horiz) addCollider(a, p.z - WT / 2, b, p.z + WT / 2); else addCollider(p.x - WT / 2, a, p.x + WT / 2, b);
       R.segs.push({ s, a, b, len });
@@ -448,7 +448,7 @@ function buildRoom(R) {
       for (const [th, td, ty, tm] of trims) { const tp = si.pt(mid, WT + td / 2); horiz ? box(len, th, td, tm, tp.x, ty, tp.z, g) : box(td, th, len, tm, tp.x, ty, tp.z, g); }
     }
     for (const d of doors) {
-      const p = si.pt(d.c, WT / 2); const geo = horiz ? new THREE.BoxGeometry(d.w, R.h - d.h, WT) : new THREE.BoxGeometry(WT, R.h - d.h, d.w);
+      const p = si.pt(d.c, WT / 2), ns = Math.ceil(d.w / BK.step), nh = Math.ceil((R.h - d.h) / .35); const geo = horiz ? new THREE.BoxGeometry(d.w, R.h - d.h, WT, ns, nh, 1) : new THREE.BoxGeometry(WT, R.h - d.h, d.w, 1, nh, ns);
       geos.push(worldUVBox(geo, new THREE.Vector3(p.x, d.h + (R.h - d.h) / 2, p.z), R.h, uvScale));
     }
     const full = si.b - si.a, mid = (si.a + si.b) / 2;
@@ -456,7 +456,7 @@ function buildRoom(R) {
       const tp = si.pt(mid, WT + td / 2); horiz ? box(full, th, td, trimC, tp.x, ty, tp.z, g) : box(td, th, full, trimC, tp.x, ty, tp.z, g);
     }
   }
-  wallMat.userData.white = "wall"; const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); wm.receiveShadow = true; wm.userData.keep = true; g.add(wm); blockMeshes.push(wm);
+  wallMat.userData.white = "wall"; const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); R.wallMesh = wm; wm.receiveShadow = true; wm.userData.keep = true; g.add(wm); blockMeshes.push(wm);
   // soffitto e lucernario
   const ceilMat = new THREE.MeshStandardMaterial({ color: R.style === 'damask' ? 0xe6dccb : 0xf0ece4, roughness: .95, emissive: 0x2a2620 }); ceilMat.userData.white = "ceil";
   if (R.dome) buildDome(R, g, ceilMat);
@@ -1223,10 +1223,85 @@ document.getElementById('fBack').onclick = exitFocus;
 document.getElementById('fNext').onclick = () => stepFocus(1);
 document.getElementById('fPrev').onclick = () => stepFocus(-1);
 
+// ---------- luce "cotta": calcolata una volta all'avvio e salvata nei colori dei vertici ----------
+// per ogni punto di muri e pavimento: luce del lucernario (o della cupola), lampade e faretti sui quadri,
+// luce rimbalzata, e angoli/spigoli che si scuriscono come in una stanza vera
+const BK = { step: .3 };
+function bakeRoomLight(R) {
+  const { x0, x1, z0, z1, h, cx, cz } = R;
+  // sorgente dal soffitto: lucernario rettangolare, o apertura della cupola nell'atrio
+  const sky = [];
+  if (R.dome) { for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const r = 6.6 * Math.sqrt((i + .5) / 6), a = (j + i * .5) / 12 * Math.PI * 2; sky.push([cx + Math.cos(a) * r, h, cz + Math.sin(a) * r]); } }
+  else { const m = 2.2, lw = R.W - 2 * m, ld = R.D - 2 * m, n = 5; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) sky.push([cx - lw / 2 + lw * (i + .5) / n, h, cz - ld / 2 + ld * (j + .5) / n]); }
+  const skyA = (R.dome ? Math.PI * 6.6 * 6.6 : (R.W - 4.4) * (R.D - 4.4)) / sky.length, skyL = R.dim ? .35 : R.dome ? .8 : 1;
+  // lampade: sui quadri con cornice dorata una lampada da quadro, sugli altri un faretto dal soffitto
+  const lamps = [];
+  for (const P of R.paintings || []) {
+    const n = P.normal, t = new THREE.Vector3(n.z, 0, -n.x);
+    if (P.giant) { for (const k of [-.3, 0, .3]) { const o = P.center.clone().addScaledVector(n, 4).addScaledVector(t, k * P.w); o.y = h - .6; lamps.push({ o, d: P.center.clone().addScaledVector(t, k * P.w).sub(o).normalize(), I: 5, k: 6 }); } continue; }
+    if (P.group.children.some(c => c.isGroup)) {
+      const lw = Math.max(.35, P.w * .5), top = P.center.y + P.h / 2 + P.fw + .13;
+      for (const k of [-.4, 0, .4]) { const o = P.center.clone().addScaledVector(n, .2).addScaledVector(t, k * lw); o.y = top; lamps.push({ o, d: new THREE.Vector3(0, -1, 0).addScaledVector(n, -.28).normalize(), I: .55, k: 3 }); }
+    } else {
+      const o = P.center.clone().addScaledVector(n, 1.7); o.y = Math.min(h - .5, P.center.y + 2.3);
+      lamps.push({ o, d: P.center.clone().sub(o).normalize(), I: 4.5 * (R.dim ? 1.6 : 1), k: 16 });
+    }
+  }
+  const q = new THREE.Vector3(), N = new THREE.Vector3();
+  const direct = (px, py, pz, nx, ny, nz) => {
+    let e = 0;
+    for (const s of sky) { const dx = s[0] - px, dy = s[1] - py, dz = s[2] - pz, r2 = dx * dx + dy * dy + dz * dz + .05, r = Math.sqrt(r2); const cp = (dx * nx + dy * ny + dz * nz) / r; if (cp > 0) e += cp * (dy / r) / r2; }
+    e *= skyA * skyL / Math.PI;
+    for (const L of lamps) {
+      const dx = px - L.o.x, dy = py - L.o.y, dz = pz - L.o.z, r2 = dx * dx + dy * dy + dz * dz; if (r2 > 49) continue; const r = Math.sqrt(r2) || 1e-3;
+      const cp = -(dx * nx + dy * ny + dz * nz) / r; if (cp <= 0) continue;
+      const ca = (dx * L.d.x + dy * L.d.y + dz * L.d.z) / r; if (ca <= 0) continue;
+      e += L.I * Math.pow(ca, L.k) * cp / (r2 + .04);
+    }
+    return e;
+  };
+  // spigoli: ogni superficie perpendicolare vicina toglie un po' di luce rimbalzata
+  const ao = (px, py, pz, nx, ny, nz) => {
+    let a = 1; const f = d => 1 - .62 * Math.exp(-Math.max(0, d) / .9);
+    if (Math.abs(ny) < .5) { a *= f(py); a *= f(h - py) * .5 + .5; } // vicino al pavimento (e un po' al soffitto)
+    if (Math.abs(nx) < .5) { a *= f(px - x0); a *= f(x1 - px); }
+    if (Math.abs(nz) < .5) { a *= f(pz - z0); a *= f(z1 - pz); }
+    return a;
+  };
+  const surf = [];
+  const collect = (mesh, isFloor) => {
+    const g = mesh.geometry, p = g.attributes.position, nrm = g.attributes.normal;
+    if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
+    mesh.updateMatrixWorld(); const nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld); N.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
+      // solo le facce che guardano dentro la sala
+      if (!isFloor && ((q.x - cx) * N.x + (q.z - cz) * N.z >= 0 || Math.abs(N.y) > .5)) continue;
+      if (q.x < x0 - .5 || q.x > x1 + .5 || q.z < z0 - .5 || q.z > z1 + .5) continue;
+      const d = direct(q.x, q.y + (isFloor ? .02 : 0), q.z, N.x, N.y, N.z);
+      surf.push({ g, i, d, a: ao(q.x, q.y, q.z, N.x, N.y, N.z), floor: isFloor });
+    }
+  };
+  if (R.wallMesh) collect(R.wallMesh, false);
+  if (R.floorMesh) collect(R.floorMesh, true);
+  // luce rimbalzata: una parte della luce media della sala, che arriva ovunque ma meno negli angoli
+  const avg = surf.reduce((s, v) => s + v.d, 0) / (surf.length || 1), bounce = avg * (R.style === 'damask' || R.dim ? .45 : .75);
+  for (const v of surf) v.e = v.d * (.6 + .4 * v.a) + bounce * v.a;
+  // normalizzo per superficie: la luminosità media resta quella di prima, cambia solo come è distribuita
+  for (const fl of [true, false]) {
+    const L = surf.filter(v => v.floor === fl); if (!L.length) continue;
+    const m = L.reduce((s, v) => s + v.e, 0) / L.length;
+    for (const v of L) { const f = clamp(Math.pow(v.e / m, .9) * (fl ? 1 : R.style === "plaster" && !R.dim ? .8 : .9), .28, 2.4); v.g.attributes.color.setXYZ(v.i, f, f, f); }
+  }
+  R.wallMesh && (R.wallMesh.geometry.attributes.color.needsUpdate = true);
+  R.floorMesh && (R.floorMesh.geometry.attributes.color.needsUpdate = true);
+}
+
 // ---------- costruzione mondo ----------
 for (const R of ROOMS) buildRoom(R);
 buildDoorFrames(); buildGraph();
 for (const R of ROOMS) if (R.art) hangRoom(R);
+{ const t0 = performance.now(); for (const R of ROOMS) bakeRoomLight(R); window.BAKE_MS = Math.round(performance.now() - t0); }
 furnish(); atrioDecor();
 updateLoad();
 Promise.race([peoplePromise, new Promise(r => setTimeout(r, TMO * 1.5))]).then(() => {
