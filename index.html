@@ -288,9 +288,9 @@ html.introOn #brush{opacity:0}
 main>.wrap{z-index:1}
 #brush{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;overflow:visible;transition:opacity 1.2s ease}
 #brush .rib{fill:url(#brushG)}
-#brush .st{fill:none;stroke-width:1.4px;stroke-linecap:round;stroke-linejoin:round}
-#brush .dk{stroke:rgba(0,0,0,.2)}
-#brush .lt{stroke:rgba(255,255,255,.28)}
+#brush .st{fill:none;stroke-width:1.1px;stroke-linecap:round;stroke-linejoin:round}
+#brush .dk{stroke:rgba(0,0,0,.22)}
+#brush .lt{stroke:rgba(255,255,255,.34)}
 /* niente barra di scorrimento: il sito scorre lo stesso, ma la pagina non si sposta quando compare */
 html{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
@@ -466,14 +466,14 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   const main = document.querySelector('main'), root = document.documentElement, NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg'); svg.id = 'brush'; svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = '<defs><linearGradient id="brushG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient></defs>' +
-    '<g class="done"></g><g class="live"><path class="rib"/><path class="st dk"/><path class="st lt"/></g>';
+    '<g class="done"></g><g class="live"></g>';
   main.appendChild(svg);
-  const grad = svg.querySelector('#brushG'), gDone = svg.querySelector('.done'), live = svg.querySelectorAll('.live path');
-  const STEP = 3, CH = 50, R = Math.random;
+  const grad = svg.querySelector('#brushG'), gDone = svg.querySelector('.done'), gLive = svg.querySelector('.live');
+  const STEP = 3, CH = 20, R = Math.random;
   const ph = Array.from({ length: 12 }, () => [R() * 6.28, R() * 6.28, R() * 6.28]);
   const nz = (s, p) => Math.sin(s * .011 + p[0]) * .5 + Math.sin(s * .027 + p[1]) * .3 + Math.sin(s * .067 + p[2]) * .2;
   const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, pinEnd = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0;
+  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, pinEnd = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0, bid = 0;
 
   // curva morbida che passa esattamente per i punti dati (Catmull-Rom centripeta: niente anse o riccioli)
   function spline(pts) {
@@ -530,7 +530,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     const E = pin.classList.contains('pin') ? pin.offsetHeight - hero.offsetHeight : 0;
     const g = dotGeom(dot), start = { x: X(g.x), y: Y(pnr.top) + E + (g.y - hr.top) };
     pinEnd = pnr.top + scrollY + E;
-    W0 = Math.max(9, Math.min(17, W * .012));
+    W0 = Math.max(11, Math.min(20, W * .014));
     // sotto ogni titolo: dall'inizio alla fine dell'ultima riga, appena sotto le lettere
     const marks = [...main.querySelectorAll('.wrap h2')].map(h => {
       const rg = document.createRange(); rg.selectNodeContents(h);
@@ -619,7 +619,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     grad.innerHTML = [start.y, ...marks.map(m => m.y)].map((y, i) => `<stop offset="${(y / H).toFixed(4)}" stop-color="${cols[Math.min(i, cols.length - 1)]}"/>`).join('');
     ymax = []; let my = -1e9; for (const p of P) { my = Math.max(my, p.y); ymax.push(my); }
     ys0 = start.y; top = mr.top + scrollY;
-    gDone.textContent = ''; doneN = 0; shown = -1; cur = Math.min(cur, N - 1);
+    gDone.textContent = ''; gLive.textContent = ''; bid++; doneN = 0; shown = -1; cur = Math.min(cur, N - 1);
     update(); render(true);
   }
 
@@ -635,33 +635,80 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     return L + Rr + 'Z';
   }
   // righe delle setole: sottili, interrotte, più scure o più chiare del colore
-  const LANES = [[-.34, 3, 'dk'], [-.08, 4, 'lt'], [.12, 5, 'dk'], [.3, 6, 'lt'], [.4, 7, 'dk'], [-.22, 8, 'lt']];
+  const LANES = [];
+  for (let j = 0; j < 16; j++) LANES.push([-.44 + j * .88 / 15 + (R() - .5) * .03, 3 + j % 9, j % 2 ? 'lt' : 'dk']);
   function bristles(a, b, kind, tip) {
     let d = '';
     for (const [o, pi, kd] of LANES) {
       if (kd !== kind) continue;
       let on = false;
       for (let i = a; i <= b; i++) {
-        const p = P[i], vis = nz(i * STEP * 2.3, ph[pi]) > -.05; let w = p.w; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
+        const p = P[i], vis = nz(i * STEP * 2.3 + o * 900, ph[pi]) > -.25; let w = p.w; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
         if (vis) { d += (on ? 'L' : 'M') + f(p.x + p.nx * o * w) + ' ' + f(p.y + p.ny * o * w); on = true; } else on = false;
       }
     }
     return d;
   }
+  // materia: bordi sfrangiati, rilievo della pittura con i riflessi della luce, piccoli vuoti di pennello
+  // asciutto e un'ombra leggerissima sulla carta. Ogni pezzo ha il suo filtro, grande quanto il pezzo,
+  // ed è ritagliato esattamente al suo tratto: i pezzi combaciano senza giunture.
+  const OV = 8;
+  function paintFilter(id, x, y, w, h, lite) {
+    const head = `<filter id="${id}" filterUnits="userSpaceOnUse" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" color-interpolation-filters="sRGB">`;
+    // punta in movimento: solo bordi sfrangiati e ombra (la luce arriva appena ci si ferma)
+    if (lite) return head +
+      '<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3" result="n1"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n1" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>' +
+      '<feGaussianBlur in="paint" stdDeviation="1.4" result="sh"/><feOffset in="sh" dx=".8" dy="1.6" result="sho"/>' +
+      '<feColorMatrix in="sho" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .24 0" result="shadow"/>' +
+      '<feMerge><feMergeNode in="shadow"/><feMergeNode in="paint"/></feMerge></filter>';
+    return head +
+      '<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3" result="n1"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n1" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>' +
+      '<feColorMatrix in="paint" type="luminanceToAlpha" result="lum"/>' +
+      '<feComposite in="lum" in2="paint" operator="in" result="lumIn"/>' +
+      '<feGaussianBlur in="paint" stdDeviation="2.4" result="soft"/>' +
+      '<feComposite in="lumIn" in2="soft" operator="arithmetic" k2="1.1" k3=".45" result="h0"/>' +
+      '<feGaussianBlur in="h0" stdDeviation=".45" result="h"/>' +
+      '<feDiffuseLighting in="h" surfaceScale="2.5" diffuseConstant="1.12" lighting-color="#fff" result="dif"><feDistantLight azimuth="225" elevation="62"/></feDiffuseLighting>' +
+      '<feSpecularLighting in="h" surfaceScale="2.5" specularConstant=".7" specularExponent="16" lighting-color="#fff" result="spe"><feDistantLight azimuth="225" elevation="62"/></feSpecularLighting>' +
+      '<feComposite in="paint" in2="dif" operator="arithmetic" k1="1" result="lit"/>' +
+      '<feComposite in="spe" in2="paint" operator="in" result="speIn"/>' +
+      '<feComposite in="speIn" in2="lit" operator="arithmetic" k2=".38" k3="1" result="glossy"/>' +
+      '<feGaussianBlur in="paint" stdDeviation="1.4" result="sh"/><feOffset in="sh" dx=".8" dy="1.6" result="sho"/>' +
+      '<feColorMatrix in="sho" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .24 0" result="shadow"/>' +
+      '<feMerge><feMergeNode in="shadow"/><feMergeNode in="glossy"/></feMerge></filter>';
+  }
+  function wide(a, b) { // area di ritaglio: il tratto da a a b, molto più largo, con i tagli perpendicolari
+    let L = '', Rr = '';
+    for (let i = a; i <= b; i++) {
+      const p = P[i], w = p.w / 2 + 24;
+      L += (i === a ? 'M' : 'L') + f(p.x + p.nx * w) + ' ' + f(p.y + p.ny * w);
+      Rr = 'L' + f(p.x - p.nx * w) + ' ' + f(p.y - p.ny * w) + Rr;
+    }
+    return L + Rr + 'Z';
+  }
+  function piece(id, a, b, tip, lite) { // a..b = parte visibile; il disegno sborda di OV campioni per non avere giunture
+    const a0 = Math.max(0, a - OV), b0 = tip ? b : Math.min(N - 1, b + OV);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = a0; i <= b0; i++) { const p = P[i], m = p.w / 2 + 11; x0 = Math.min(x0, p.x - m); x1 = Math.max(x1, p.x + m); y0 = Math.min(y0, p.y - m); y1 = Math.max(y1, p.y + m); }
+    return `<defs>${paintFilter('bf' + id, x0, y0, x1 - x0, y1 - y0, lite)}<clipPath id="bc${id}"><path d="${wide(a, b)}"/></clipPath></defs>` +
+      `<g clip-path="url(#bc${id})"><g filter="url(#bf${id})"><path class="rib" d="${ribbon(a0, b0, tip)}"/><path class="st dk" d="${bristles(a0, b0, 'dk', tip)}"/><path class="st lt" d="${bristles(a0, b0, 'lt', tip)}"/></g></g>`;
+  }
   function chunk(c) {
-    const a = c * CH, b = Math.min(N - 1, (c + 1) * CH + 1), gg = document.createElementNS(NS, 'g');
-    gg.innerHTML = `<path class="rib" d="${ribbon(a, b)}"/><path class="st dk" d="${bristles(a, b, 'dk')}"/><path class="st lt" d="${bristles(a, b, 'lt')}"/>`;
+    const a = c * CH, b = Math.min(N - 1, (c + 1) * CH), gg = document.createElementNS(NS, 'g');
+    gg.innerHTML = piece(bid + '_' + c, a, b);
     return gg;
   }
+  let liteShown = false;
   function render(force) {
-    const idx = Math.round(cur); if (idx === shown && !force) return; shown = idx;
+    const idx = Math.round(cur), moving = Math.abs(goal - cur) >= .4;
+    if (idx === shown && !force && liteShown === moving) return; shown = idx; liteShown = moving;
     const k = Math.max(0, Math.floor(idx / CH) - 1); // pezzi già finiti (fissi) e pezzo che si sta disegnando
     while (doneN < k) gDone.appendChild(chunk(doneN++));
     while (doneN > k) { gDone.lastChild && gDone.lastChild.remove(); doneN--; }
     const a = k * CH, b = idx;
-    live[0].setAttribute('d', b > a + 1 ? ribbon(a, b, true) : '');
-    live[1].setAttribute('d', b > a + 1 ? bristles(a, b, 'dk', true) : '');
-    live[2].setAttribute('d', b > a + 1 ? bristles(a, b, 'lt', true) : '');
+    gLive.innerHTML = b > a + 1 ? piece(bid + '_L', a, b, true, moving) : '';
   }
   function target() {
     if (!N) return 0;
@@ -674,7 +721,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     return lo;
   }
   function tick() {
-    raf = 0; cur += (goal - cur) * .09;
+    raf = 0; const dv = (goal - cur) * .09; cur += Math.max(-24, Math.min(24, dv)); // al massimo 24 campioni per fotogramma: niente scatti
     if (Math.abs(goal - cur) < .4) cur = goal; else raf = requestAnimationFrame(tick);
     render();
   }
