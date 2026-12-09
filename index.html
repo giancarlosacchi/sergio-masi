@@ -39,7 +39,7 @@ main{position:relative;z-index:1}
 
 
 /* ---------- ingresso: buio, il nome al centro e le opere che si accendono intorno ---------- */
-.hero{position:relative;height:100vh;height:100svh;min-height:560px;background:#000;color:#f4f1ea;overflow:hidden;display:grid;place-items:center}
+.hero{position:relative;height:100vh;height:100lvh;min-height:560px;background:#000;color:#f4f1ea;overflow:hidden;display:grid;place-items:center}
 /* parete di quadri inclinata che scorre piano, colonne in direzioni alterne */
 .hero .wall{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;display:flex;justify-content:center;gap:var(--g,22px);transform:rotate(-9deg);pointer-events:none}
 .hero .col{flex:0 0 var(--cw,170px);animation:colUp var(--d,110s) linear infinite;animation-delay:var(--dl,0s);will-change:transform}
@@ -47,8 +47,9 @@ main{position:relative;z-index:1}
 .hero .set{display:flex;flex-direction:column;gap:var(--g,22px);padding-bottom:var(--g,22px)}
 @keyframes colUp{to{transform:translateY(-50%)}}
 .hero .set img{display:block;width:100%;height:auto;opacity:0;transform:scale(.96);box-shadow:0 14px 34px rgba(0,0,0,.7);
-  transition:opacity 1.8s ease,transform 2.6s var(--ease)}
-.hero.lit .set img.ok{opacity:.62;transform:none}
+  transition:opacity .8s ease,transform 1.2s var(--ease)}
+.hero .set img.ok{opacity:.3;transform:none}
+.hero.lit .set img.ok{opacity:.62}
 /* buio al centro per il nome, bordi sfumati in alto e in basso */
 .hero .shade{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse 62% 50% at 50% 52%,rgba(0,0,0,.96) 0%,rgba(0,0,0,.9) 46%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.18) 100%),
@@ -295,8 +296,15 @@ html{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 /* la parete di quadri scorre lenta anche con "Riduci movimento" attivo su iPhone/iPad */
 @media (prefers-reduced-motion: reduce){.hero .col{animation:colUp var(--d,110s) linear var(--dl,0s) infinite!important}.hero .col.dn{animation-direction:reverse!important}}
+/* pulsante del museo sempre a portata di mano, dopo l'apertura */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:12px;padding:7px 7px 7px 20px;border-radius:999px;background:rgba(24,22,19,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f4f1ea;text-decoration:none;font:600 12px/1 var(--body);letter-spacing:.17em;text-transform:uppercase;box-shadow:0 12px 32px rgba(0,0,0,.22);opacity:0;translate:0 18px;pointer-events:none;transition:opacity .5s var(--ease),translate .6s var(--ease)}
+.fab .arr{width:40px;height:40px;border-radius:50%;background:#f2cc7c;color:#1b1c1a;display:grid;place-items:center;transition:transform .4s var(--ease)}
+.fab .arr svg{width:18px;height:18px}
+.fab:hover .arr{transform:translateX(3px)}
+html.pastHero .fab{opacity:1;translate:0 0;pointer-events:auto}
 /* il buio si dissolve: la parte nera resta ferma mentre si scorre e si trasforma sul posto */
-.pin{position:relative;height:calc(max(100svh,560px) + 85svh)}
+.pin{position:relative;height:calc(max(100lvh,560px) + 85svh)}
+.hero .scrollcue{bottom:calc(max(30px,env(safe-area-inset-bottom,0px)) + 100lvh - 100svh)}
 .hero{position:sticky;top:0;z-index:1;background:transparent;--p:0;--q:0;--e:1}
 .hero .dark{position:absolute;inset:0;background:#000;opacity:calc(1 - var(--q));pointer-events:none}
 .hero .wall{opacity:calc(1 - var(--q));transform:rotate(calc(-9deg + 7deg * var(--q))) scale(calc(1 + .45 * var(--q)))}
@@ -318,6 +326,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   <div class="scrollcue" aria-hidden="true"></div>
 </header>
 </div>
+<a class="fab go-museo" href="museo.html" aria-label="Entra nel museo 3D"><span>Museo 3D</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
 <script>
 /* intro: a ogni apertura (o refresh) il nome si scrive lettera per lettera, esattamente dove resta;
    dopo il punto le opere si accendono intorno nel buio */
@@ -342,14 +351,19 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
         const set = document.createElement('div'); set.className = 'set';
         for (const id of pick) {
           const im = new Image(); im.alt = ''; im.decoding = 'async'; im.width = d.meta[id][0]; im.height = d.meta[id][1];
-          im.style.transitionDelay = (Math.random() * 1.6).toFixed(2) + 's'; // si accendono una alla volta, come luci in sala
-          im.onload = () => im.classList.add('ok'); im.src = 'art_s/' + id + '.jpg';
+          im.style.transitionDelay = (Math.random() * .3).toFixed(2) + 's';
+          im.onload = () => im.classList.add('ok'); im.dataset.src = 'art_s/' + id + '.jpg';
           set.appendChild(im);
         }
         col.appendChild(set);
       }
       wall.appendChild(col);
     }
+    // prima si scaricano i quadri che si vedono, dal centro verso i bordi
+    const cx = innerWidth / 2, cy = innerHeight / 2, vis = [];
+    for (const im of wall.querySelectorAll('img')) { const r = im.getBoundingClientRect(); vis.push([Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy), im]); }
+    vis.sort((a, b) => a[0] - b[0]);
+    vis.forEach(([dd, im], i) => { if (i < 24) im.fetchPriority = 'high'; im.src = im.dataset.src; });
   }).catch(() => {});
 
   // scorrimento: 0 = tutto buio, 1 = buio sparito
@@ -358,7 +372,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   function prog() {
     pr = 0; const E = pin.offsetHeight - hero.offsetHeight; if (E <= 0) return;
     const p = Math.max(0, Math.min(1, -pin.getBoundingClientRect().top / E));
-    hero.style.setProperty('--p', p.toFixed(4)); hero.style.setProperty('--q', ss(.08, .92, p).toFixed(4)); hero.style.setProperty('--e', (1 - ss(0, .38, p)).toFixed(4));
+    root.classList.toggle('pastHero', p > .8); hero.style.setProperty('--p', p.toFixed(4)); hero.style.setProperty('--q', ss(.08, .92, p).toFixed(4)); hero.style.setProperty('--e', (1 - ss(0, .38, p)).toFixed(4));
   }
   const onScroll = () => { if (!pr) pr = requestAnimationFrame(prog); };
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); prog();
