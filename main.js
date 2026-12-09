@@ -343,6 +343,7 @@ const colliders = [];
 function addCollider(x0, z0, x1, z1) { colliders.push({ x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) }); }
 function addColliderObj(cx, cz, w, d, rot = 0) { const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)); const hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2; addCollider(cx - hw, cz - hd, cx + hw, cz + hd); }
 function resolve(p, r) {
+  if (whiteOn) { ringClamp(p, r); return; }
   for (let it = 0; it < 3; it++) for (const b of colliders) {
     const qx = clamp(p.x, b.x0, b.x1), qz = clamp(p.z, b.z0, b.z1); const dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
     if (d2 < r * r) {
@@ -543,6 +544,29 @@ function makeLabel(id, room) {
     c.fillStyle = '#6d665c'; c.font = '22px "DM Sans", sans-serif'; c.fillText(room.name, 22, 140); c.fillText('Archivio di famiglia', 22, 172);
   });
 }
+// lampada da quadro in ottone: paralume curvo aperto verso il quadro, due bracci al muro, fascia luminosa
+const PL = (() => {
+  const shade = new THREE.CylinderGeometry(.04, .04, 1, 28, 1, false); shade.rotateZ(Math.PI / 2);
+  const cap = new THREE.SphereGeometry(.043, 16, 10);
+  const inner = new THREE.MeshBasicMaterial({ color: 0xffe9c2 });
+  const glowG = new THREE.PlaneGeometry(1, .018); glowG.rotateX(Math.PI / 2);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a25a, metalness: 1, roughness: .22, side: THREE.FrontSide });
+  const brassIn = new THREE.MeshStandardMaterial({ color: 0xc9a25a, metalness: 1, roughness: .3, side: THREE.DoubleSide });
+  const curve = new THREE.CubicBezierCurve3(new THREE.Vector3(0, -.14, 0), new THREE.Vector3(0, -.02, .02), new THREE.Vector3(0, .07, .12), new THREE.Vector3(0, .01, .2));
+  return { shade, cap, inner, glowG, brass, brassIn, arm: new THREE.TubeGeometry(curve, 16, .0075, 8), plate: new RoundedBoxGeometry(.07, .12, .012, 2, .004), knob: new THREE.SphereGeometry(.013, 12, 8) };
+})();
+function pictureLight(lw, ty) {
+  const g = new THREE.Group(); g.position.set(0, ty, 0);
+  const sh = new THREE.Mesh(PL.shade, PL.brass); sh.scale.set(lw, 1, 1); sh.position.set(0, 0, .22); sh.castShadow = true; g.add(sh);
+  const inn = new THREE.Mesh(PL.glowG, PL.inner); inn.scale.set(lw * .96, 1, 1); inn.position.set(0, -.0405, .215); g.add(inn);
+  for (const sx of [-1, 1]) {
+    const c = new THREE.Mesh(PL.cap, PL.brass); c.scale.set(.35, 1, 1); c.position.set(sx * lw / 2, 0, .22); g.add(c);
+    const ax = sx * Math.min(lw * .3, .22);
+    const arm = new THREE.Mesh(PL.arm, PL.brass); arm.position.set(ax, 0, .012); arm.castShadow = true; g.add(arm);
+    const pl = new THREE.Mesh(PL.plate, PL.brass); pl.position.set(ax, -.14, .006); g.add(pl);
+  }
+  return g;
+}
 function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   const g = new THREE.Group(); g.position.copy(p); g.rotation.y = rotY; scene.add(g);
   const prof = PROFILES[style];
@@ -566,10 +590,7 @@ function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   pool.position.set(0, .12, .004); g.add(pool);
   if ((style === 'gold' || style === 'goldDark') && !opts.noLamp) {
     const lw = Math.max(.35, w * .5), ty = h / 2 + fw + .13;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, lw, 16), M.brass); bar.rotation.z = Math.PI / 2; bar.position.set(0, ty, .21); g.add(bar);
-    for (const sx of [-1, 1]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), M.brass); cap.position.set(sx * lw / 2, ty, .21); g.add(cap); }
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .22, 6), M.brass); arm.rotation.x = Math.PI / 2; arm.position.set(0, ty - .01, .1); g.add(arm);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(lw * .9, .02), new THREE.MeshBasicMaterial({ color: 0xfff4d8 })); glow.rotation.x = Math.PI / 2; glow.position.set(0, ty - .025, .21); g.add(glow);
+    g.add(pictureLight(lw, ty));
   }
   if (!opts.noLabel) {
     const lab = new THREE.Mesh(new THREE.BoxGeometry(.2, .125, .006), [M.white, M.white, M.white, M.white, new THREE.MeshStandardMaterial({ map: makeLabel(id, R), roughness: .6 }), M.white]);
@@ -581,6 +602,7 @@ function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   return P;
 }
 function setHi(P, on) {
+  P = P.orig || P; // i quadri dell'anello bianco usano quelli del museo
   if (P.giant) return;
   if (on && !P.hi && !P.loadingHi) {
     P.loadingHi = true;
@@ -649,20 +671,14 @@ function bench(x, z, rot, len = 2.6) {
 }
 function stool(x, z, rot, hgt = .34) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
-  const seat = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .02, 20), std2('#2a2a2a')); seat.position.y = hgt; seat.castShadow = true; g.add(seat);
-  for (const a of [0, 2.1, 4.2]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, hgt * 1.05, 6), M.brass); l.position.set(Math.cos(a) * .1, hgt / 2, Math.sin(a) * .1); l.rotation.z = Math.cos(a) * .2; l.rotation.x = -Math.sin(a) * .2; g.add(l); }
+  placeModel('wooden_stool_02', g, m => { m.scale.setScalar(hgt / .18); m.rotation.y = Math.PI / 2; });
 }
 const stdCache = {};
 const std2 = (c, o = {}) => stdCache[c + JSON.stringify(o)] || (stdCache[c + JSON.stringify(o)] = new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o }));
-function plant(x, z, s = 1) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.32, .25, .62, 24), std2('#6e4a34', { roughness: .6 })); pot.position.y = .31; pot.castShadow = true; g.add(pot);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(.32, .025, 8, 24), std2('#5a3a28')); rim.rotation.x = Math.PI / 2; rim.position.y = .62; g.add(rim);
-  const lm = ['#2c5428', '#3a6a31', '#24481f'].map(c => std2(c, { roughness: .6, side: THREE.DoubleSide }));
-  const leafG = new THREE.PlaneGeometry(.09, .42); leafG.translate(0, .21, 0);
-  for (let i = 0; i < 60; i++) { const lf = new THREE.Mesh(leafG, pick(lm)); const a = rnd(0, 6.28), y = rnd(.6, 1.7); lf.position.set(Math.cos(a) * .05, y, Math.sin(a) * .05); lf.rotation.set(rnd(-1.1, -.3), a, rnd(-.3, .3)); lf.castShadow = true; g.add(lf); }
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, 1.4, 6), M.darkWood); stem.position.y = 1.0; g.add(stem);
-  addCollider(x - .35 * s, z - .35 * s, x + .35 * s, z + .35 * s);
+function plant(x, z, s = 1) { // pianta vera (modello scansionato Poly Haven)
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd(0, 6.28); g.scale.setScalar(s * 1.25); scene.add(g);
+  placeModel('potted_plant_01', g, m => m.scale.setScalar(1.2));
+  addCollider(x - .38 * s, z - .38 * s, x + .38 * s, z + .38 * s);
 }
 function stanchions(R) {
   const { si, w } = R.giantInfo; const off = WT + 1.6, n = Math.ceil((w + 2) / 2.2); const pts = [];
@@ -750,12 +766,12 @@ function atrioDecor() {
     for (let i = 0; i < 3; i++) box(1.4, 1.4, .04, M.darkWood, sx * .95, 1.1 + i * 1.75, dz - .2);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 10), M.brass); knob.position.set(sx * .18, 2.7, dz - .22); scene.add(knob);
   }
-  const title = textTex(2048, 300, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '800 150px "DM Sans", sans-serif'; c.fillText('COLORE · MATERIA · RITMO', w / 2, 190); });
+  const title = textTex(2048, 300, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '800 150px "DM Sans", sans-serif'; c.fillText('SERGIO MASI', w / 2, 190); });
   const tp = new THREE.Mesh(new THREE.PlaneGeometry(9, 9 * 300 / 2048), new THREE.MeshStandardMaterial({ map: title, transparent: true, metalness: .7, roughness: .35 })); tp.position.set(0, 7.3, dz - .05); tp.rotation.y = Math.PI; scene.add(tp);
   const wel = textTex(1000, 1300, (c, w, h) => {
     c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#b08a3e'; c.font = '600 30px "DM Sans"'; c.fillText('BENVENUTI', 80, 140);
-    c.fillStyle = '#1c1a17'; c.font = '800 104px "DM Sans", sans-serif'; c.fillText('Le opere', 80, 270); c.fillText('del Nonno', 80, 380);
+    c.fillStyle = '#1c1a17'; c.font = '800 104px "DM Sans", sans-serif'; c.fillText('Le opere di', 80, 270); c.fillText('Sergio Masi', 80, 380);
     c.fillStyle = '#b08a3e'; c.fillRect(80, 430, 90, 4);
     c.fillStyle = '#3a352f'; c.font = '34px "DM Sans"';
     wrapText(c, 'Una vita passata tra pennelli, colori e materiali di recupero. Questa mostra raccoglie i suoi quadri, divisi per affinità: le figure fiorite, il serraglio di animali blu, i ritmi ottici, la materia, i grandi formati.', 80, 520, 840, 54);
@@ -814,6 +830,17 @@ let modelQ = Promise.resolve();
 function loadModel(url) {
   if (!IS_TOUCH) return loadModel0(url);
   const run = modelQ.then(() => loadModel0(url)); modelQ = run.catch(() => {}); return run;
+}
+// arredi veri (Poly Haven, CC0): pianta, poltrona, sgabello
+const phCache = {};
+function phModel(id) {
+  return phCache[id] ||= track(loadModel('models/' + id + '.json').then(g => {
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = MAXANISO; if (m.transparent && m.alphaTest === 0) { m.alphaTest = .5; m.transparent = false; } } } });
+    return g.scene;
+  }), id).catch(e => { console.warn(id, e); return null; });
+}
+function placeModel(id, parent, setup) {
+  phModel(id).then(s => { if (!s) return; const m = s.clone(); setup?.(m); parent.add(m); if (whiteOn) setWhite(true); });
 }
 const pTex = {};
 function personTex(file, srgb) {
@@ -967,8 +994,7 @@ function addTeacher(P, lat) {
 }
 function addGuard(x, z, rot) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
-  box(.48, .05, .46, M.darkWood, 0, .47, -.04, g, { cast: true }); box(.48, .55, .05, M.darkWood, 0, .77, -.26, g, { cast: true });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.035, .47, .035, M.darkWood, sx * .21, .235, sz * .19 - .04, g, { cast: true });
+  placeModel('GreenChair_01', g, m => { m.position.z = .02; });
   addCollider(x - .35, z - .35, x + .35, z + .35);
   return spawn('Security_Male_01', x, z, rot, pick(['m_sit_chair_idle_neutral_01', 'm_sit_chair_idle_look_around']), { kind: 'static', radius: 0 });
 }
@@ -1199,7 +1225,6 @@ document.getElementById('fPrev').onclick = () => stepFocus(-1);
 
 // ---------- costruzione mondo ----------
 for (const R of ROOMS) buildRoom(R);
-const WALL_COLLIDERS = colliders.length; // i primi sono solo i muri (servono al museo bianco)
 buildDoorFrames(); buildGraph();
 for (const R of ROOMS) if (R.art) hangRoom(R);
 furnish(); atrioDecor();
@@ -1319,6 +1344,7 @@ function onRoomChange(R) {
 // iPhone/iPad: alta definizione per i quadri piu' vicini (ognuno ~4 MB di memoria grafica), gli altri restano leggeri
 const HI_N = LITE ? 8 : 16;
 function touchHi() {
+  if (whiteOn) return;
   const pp = player.pos;
   const byDist = paintings.filter(P => !P.giant).map(P => [P, (P.center.x - pp.x) ** 2 + (P.center.z - pp.z) ** 2]).sort((a, b) => a[1] - b[1]);
   const keep = new Set(byDist.slice(0, HI_N).filter(x => x[1] < 22 * 22).map(x => x[0])); if (focus) keep.add(focus);
@@ -1465,48 +1491,91 @@ function playerCamTarget() {
   { const k = Math.min(1, player.speed / 1.6), bob = Math.abs(Math.sin(player.phase)) * .028 * k, sway = Math.sin(player.phase) * .012 * k; camTmp.pos.set(player.pos.x + Math.cos(player.yaw) * sway, 1.64 + bob + jumpY, player.pos.z - Math.sin(player.yaw) * sway); }
   return camTmp;
 }
-// ---------- museo bianco: uno spazio semplicissimo, senza visitatori ----------
-// restano solo pavimento (grigio chiaro), muri bianchi, un soffitto piatto e i quadri senza cornice;
-// spariscono colonne, modanature, lucernari, cornici, lampade, panche, arredi (e i loro ingombri)
-const WHITE_FLOOR = new THREE.MeshStandardMaterial({ color: 0x9c9b98, roughness: .5, envMapIntensity: .3 });
-const WHITE_WALL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, envMapIntensity: .1, emissive: 0x303030 });
-const WHITE_CEIL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x9a9a98, side: THREE.DoubleSide });
-let whiteCeils = null, allColliders = null;
-const TM0 = renderer.toneMapping; let envSaved = null;
-function setWhite(on) {
-  const was = whiteOn; whiteOn = on;
-  if (!whiteCeils) whiteCeils = ROOMS.map(R => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.D), WHITE_CEIL); m.rotation.x = Math.PI / 2;
-    m.position.set(R.cx, R.h, R.cz); m.visible = false; m.userData.keep = true; scene.add(m); return m;
-  });
-  for (const c of whiteCeils) c.visible = on;
-  scene.traverse(o => {
-    if (o === scene || o.isLight || whiteCeils.includes(o)) return;
-    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
-    if (o.userData.keep) {
-      if (!o.userData.orig) o.userData.orig = o.material;
-      const m = o.userData.orig, k = m.userData?.white;
-      o.material = on && k === 'floor' ? WHITE_FLOOR : on && k === 'wall' ? WHITE_WALL : m;
-      return;
+// ---------- museo bianco: un unico corridoio circolare, opere a destra e a sinistra, nessuna stanza ----------
+// è un luogo a parte (lontano dal museo): pavimento grigio chiaro, muri e soffitto bianchi, quadri senza cornice
+const RING_C = new THREE.Vector3(0, 0, 600), RING_W = 6;
+const WHITE_FLOOR = new THREE.MeshStandardMaterial({ color: 0x9c9b98, roughness: .5 });
+const WHITE_WALL_IN = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, emissive: 0x303030 });
+const WHITE_WALL_OUT = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, emissive: 0x303030, side: THREE.BackSide });
+const WHITE_CEIL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x9a9a98, side: THREE.BackSide });
+const RING = { key: 'anello', name: 'Tutte le opere', paintings: [], ri: 0, ro: 0, h: 5 };
+let ringG = null, museumPose = null;
+function buildRing() {
+  ringG = new THREE.Group(); ringG.position.copy(RING_C); ringG.visible = false; scene.add(ringG);
+  // grandi formati ridotti (max 5,5 m) e sul muro esterno; gli altri alternati per bilanciare i due lati
+  const items = paintings.map(P => { const k = P.giant ? Math.min(1, 5.5 / P.w) : 1; return { P, w: P.w * k, h: P.h * k }; });
+  const outer = [], inner = []; let So = 0, Si = 0; const GAP = 1.3;
+  for (const it of items.filter(i => i.P.giant)) { outer.push(it); So += it.w + GAP * 2; }
+  for (const it of items.filter(i => !i.P.giant)) { if (Si <= So - RING_W * 2 * Math.PI) { inner.push(it); Si += it.w + GAP; } else if (Si + RING_W * 2 * Math.PI < So) { inner.push(it); Si += it.w + GAP; } else if (inner.length * 1 <= outer.length) { inner.push(it); Si += it.w + GAP; } else { outer.push(it); So += it.w + GAP; } }
+  const ri = Math.max(Si / (2 * Math.PI), So / (2 * Math.PI) - RING_W) + .3, ro = ri + RING_W;
+  const H = Math.max(4.6, ...items.map(i => i.h + 1.6));
+  Object.assign(RING, { ri, ro, h: H });
+  // architettura: due cilindri, pavimento e soffitto ad anello
+  const floor = new THREE.Mesh(new THREE.RingGeometry(ri - .01, ro + .01, 160, 1), WHITE_FLOOR); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; ringG.add(floor); floorMeshes.push(floor);
+  const ceil = new THREE.Mesh(new THREE.RingGeometry(ri - .01, ro + .01, 160, 1), WHITE_CEIL); ceil.rotation.x = -Math.PI / 2; ceil.position.y = H; ringG.add(ceil);
+  const wi = new THREE.Mesh(new THREE.CylinderGeometry(ri, ri, H, 160, 1, true), WHITE_WALL_IN); wi.position.y = H / 2; ringG.add(wi); blockMeshes.push(wi);
+  const wo = new THREE.Mesh(new THREE.CylinderGeometry(ro, ro, H, 160, 1, true), WHITE_WALL_OUT); wo.position.y = H / 2; ringG.add(wo); blockMeshes.push(wo);
+  // quadri: sul muro esterno guardano verso il centro, su quello interno verso fuori
+  const hang = (list, r, sign, startA) => {
+    const C = 2 * Math.PI * r, T = list.reduce((s, i) => s + i.w, 0), gap = (C - T) / list.length; let s = gap / 2;
+    for (const it of list) {
+      const a = startA + (s + it.w / 2) / r * sign; s += it.w + gap;
+      const radial = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), normal = radial.clone().multiplyScalar(-sign);
+      const sag = sign < 0 ? it.w * it.w / (8 * r) : 0; // sul muro convesso i bordi sporgerebbero nel muro
+      const y = it.P.giant ? .5 + it.h / 2 : Math.max(1.5, it.h / 2 + .45);
+      const pos = radial.clone().multiplyScalar(r).addScaledVector(normal, .03 + sag).setY(y);
+      const side = new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: .9 });
+      const cv = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h, .035), [side, side, side, side, it.P.mat, side]);
+      cv.position.copy(pos); cv.lookAt(pos.clone().add(normal)); cv.castShadow = true; ringG.add(cv);
+      const Q = { id: it.P.id, orig: it.P, room: RING, mesh: cv, mat: it.P.mat, w: it.w, h: it.h, fw: 0, normal, center: pos.clone().add(RING_C).addScaledVector(normal, .02), giant: it.P.giant };
+      cv.userData.painting = Q; canvasMeshes.push(cv); RING.paintings.push(Q); it.P.ring = Q;
     }
-    if (on) { if (o.userData.vis === undefined) o.userData.vis = o.visible; o.visible = false; }
-    else if (o.userData.vis !== undefined) { o.visible = o.userData.vis; delete o.userData.vis; }
-  });
-  // ingombri: nel museo bianco contano solo i muri
+  };
+  hang(outer, ro, 1, 0); hang(inner, ri, -1, Math.PI);
+  // ordine di visita: lungo il giro, prima un lato poi l'altro
+  RING.paintings.sort((A, B) => (A.normal.dot(new THREE.Vector3(A.center.x - RING_C.x, 0, A.center.z - RING_C.z)) > 0) - (B.normal.dot(new THREE.Vector3(B.center.x - RING_C.x, 0, B.center.z - RING_C.z)) > 0) || Math.atan2(A.center.x - RING_C.x, A.center.z - RING_C.z) - Math.atan2(B.center.x - RING_C.x, B.center.z - RING_C.z));
+}
+// nel corridoio si resta tra i due muri
+function ringClamp(p, r) {
+  const dx = p.x - RING_C.x, dz = p.z - RING_C.z, d = Math.hypot(dx, dz) || 1;
+  const k = clamp(d, RING.ri + r, RING.ro - r) / d; p.x = RING_C.x + dx * k; p.z = RING_C.z + dz * k;
+}
+function showMuseum(show) {
+  for (const o of scene.children) { if (o.isLight || o === ringG || o === sun.target) continue; if (!show) { if (o.userData.vis === undefined) o.userData.vis = o.visible; o.visible = false; } else if (o.userData.vis !== undefined) { o.visible = o.userData.vis; delete o.userData.vis; } }
+}
+const TM0 = renderer.toneMapping; let envSaved = null, ringHiT = 0;
+function setWhite(on) {
+  if (on === whiteOn && ringG) { if (on) showMuseum(false); return; }
+  if (!ringG) buildRing();
+  whiteOn = on;
+  if (focus) { focus = null; focusEl.classList.remove('on'); hudEl.style.opacity = 1; } focusTransition = null; autoWalk = null;
+  // tutto il museo si spegne, resta solo l'anello (e viceversa)
+  showMuseum(!on); ringG.visible = on;
   if (on) {
-    if (!was) allColliders = colliders.slice();
-    else allColliders.push(...colliders.slice(WALL_COLLIDERS)); // aggiunti mentre era già bianco
-    colliders.length = WALL_COLLIDERS;
-  } else if (was && allColliders) { colliders.length = 0; colliders.push(...allColliders); }
+    museumPose = { pos: player.pos.clone(), yaw: player.yaw, pitch: player.pitch };
+    const r = (RING.ri + RING.ro) / 2; player.pos.set(RING_C.x, 0, RING_C.z + r); player.yaw = -Math.PI / 2; player.pitch = 0;
+    curRoom = RING; roomEl.querySelector('span').textContent = 'Sergio Masi'; roomEl.querySelector('small').textContent = RING.paintings.length + ' opere'; roomEl.classList.add('on'); roomToast = 3.2;
+  } else if (museumPose) { player.pos.copy(museumPose.pos); player.yaw = museumPose.yaw; player.pitch = museumPose.pitch; curRoom = null; }
+  player.vel.set(0, 0, 0);
   scene.background.set(on ? 0xe9e7e2 : 0x1a1612); hemi.color.set(on ? 0xffffff : 0xfff6ea); renderer.toneMapping = on ? THREE.NeutralToneMapping : TM0;
   if (on) { if (scene.environment) envSaved = scene.environment; scene.environment = null; } else if (envSaved) scene.environment = envSaved;
   hemi.intensity = on ? 2.3 : 1.3; hemi.groundColor.set(on ? 0xdedede : 0xcbbca6); sun.color.set(on ? 0xffffff : 0xfff3e2); document.body.classList.toggle('white', on);
   renderer.toneMappingExposure = on ? 1.0 : 1.15;
   store.set('museo-white', on ? '1' : null);
   const b = document.getElementById('whiteBtn'); if (b) { b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
+  ringHi();
 }
+// alta definizione per i quadri vicini anche nell'anello
+function ringHi() {
+  if (!whiteOn || !ringG) return;
+  const pp = player.pos, N = IS_TOUCH ? HI_N : 28;
+  const near = RING.paintings.filter(Q => !Q.giant).map(Q => [Q.orig, (Q.center.x - pp.x) ** 2 + (Q.center.z - pp.z) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, N).map(x => x[0]);
+  const keep = new Set(near); if (focus) keep.add(focus.orig || focus);
+  for (const P of paintings) if (!P.giant) setHi(P, keep.has(P));
+}
+setInterval(() => { if (started && whiteOn) try { ringHi(); } catch (e) {} }, 700);
 document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
-if (store.get('museo-white') === '1') setWhite(true);
+if (store.get('museo-white') === '1') { const w = () => { if (started) setWhite(true); else setTimeout(w, 300); }; w(); }
 
 window.DBG = { setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
