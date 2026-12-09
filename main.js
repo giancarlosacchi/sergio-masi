@@ -151,7 +151,8 @@ scene.add(sun, sun.target);
 
 // faretti reali sui quadri più vicini (numero fisso: niente ricompilazioni)
 const SPOTS = [];
-for (let i = 0; i < 6; i++) { const s = new THREE.SpotLight(0xffefd6, 0, 9, .45, .75, 1.4); scene.add(s, s.target); SPOTS.push(s); }
+// (tolti: 6 faretti che seguivano il visitatore facevano "accendere" i quadri solo da vicino.
+//  Ora ogni quadro ha la sua luce fissa, sempre accesa: vedi emissiveIntensity e "pool" in addPainting)
 
 // post-processing: occlusione ambientale (ombre di contatto negli angoli, sotto panche e cornici)
 const composer = new EffectComposer(renderer);
@@ -188,7 +189,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 function noise(g, W, H, amt) { const id = g.getImageData(0, 0, W, H); for (let i = 0; i < id.data.length; i += 4) { const v = rnd(-amt, amt); id.data[i] += v; id.data[i + 1] += v; id.data[i + 2] += v; } g.putImageData(id, 0, 0); }
-function textTex(w, h, draw) { const [c, g] = mkCanvas(w, h); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANISO; return t; }
+function textTex(w, h, draw) { const [c, g] = mkCanvas(w, h); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.userData.text = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANISO; return t; }
 function wrapText(g, text, x, y, maxW, lh) {
   const words = text.split(' '); let line = '';
   for (const w of words) { const test = line ? line + ' ' + w : w; if (g.measureText(test).width > maxW && line) { g.fillText(line, x, y); line = w; y += lh; } else line = test; }
@@ -414,7 +415,7 @@ function buildRoom(R) {
   if (R.floor === 'parquet') fm.color = new THREE.Color(.88, .82, .78);
   if (R.floor === 'stone') fm.color = new THREE.Color(1.35, 1.32, 1.25);
   if (R.floor === 'marble') fm.color = new THREE.Color(1.15, 1.12, 1.08);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
   // muri
   let wallMat, uvScale;
   if (R.style === 'damask') {
@@ -454,9 +455,9 @@ function buildRoom(R) {
       const tp = si.pt(mid, WT + td / 2); horiz ? box(full, th, td, trimC, tp.x, ty, tp.z, g) : box(td, th, full, trimC, tp.x, ty, tp.z, g);
     }
   }
-  const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); wm.receiveShadow = true; g.add(wm); blockMeshes.push(wm);
+  wallMat.userData.white = "wall"; const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); wm.receiveShadow = true; g.add(wm); blockMeshes.push(wm);
   // soffitto e lucernario
-  const ceilMat = new THREE.MeshStandardMaterial({ color: R.style === 'damask' ? 0xe6dccb : 0xf0ece4, roughness: .95, emissive: 0x2a2620 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: R.style === 'damask' ? 0xe6dccb : 0xf0ece4, roughness: .95, emissive: 0x2a2620 }); ceilMat.userData.white = "ceil";
   if (R.dome) buildDome(R, g, ceilMat);
   else {
     const m = 2.2, lw = W - 2 * m, ld = D - 2 * m;
@@ -546,7 +547,7 @@ function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   const g = new THREE.Group(); g.position.copy(p); g.rotation.y = rotY; scene.add(g);
   const prof = PROFILES[style];
   const depth = style === 'none' ? .07 : .03;
-  const front = new THREE.MeshPhysicalMaterial({ color: 0xd8d2c6, roughness: .62, clearcoat: .45, clearcoatRoughness: .28, bumpScale: 1.6, emissive: 0x000000, emissiveIntensity: R.dim ? .28 : .17 });
+  const front = new THREE.MeshPhysicalMaterial({ color: 0xd8d2c6, roughness: .62, clearcoat: .45, clearcoatRoughness: .28, bumpScale: 1.6, emissive: 0x000000, emissiveIntensity: R.dim ? .4 : .28 });
   const side = style === 'none' ? new THREE.MeshStandardMaterial({ color: 0x24201c, roughness: .8 }) : M.linen;
   const cv = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), [side, side, side, side, front, side]);
   cv.position.z = depth / 2 + (prof ? .018 : .005); cv.castShadow = true; g.add(cv);
@@ -561,7 +562,7 @@ function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   const sh = new THREE.Mesh(new THREE.PlaneGeometry((w + fw * 2) * 1.12 + .16, (h + fw * 2) * 1.1 + .2), new THREE.MeshBasicMaterial({ map: frameShadowTex, transparent: true, depthWrite: false, opacity: prof ? .7 : .5, color: 0x000000 }));
   sh.position.set(.015, -.07, .0015); g.add(sh);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry((w + fw * 2) * 1.7 + .5, (h + fw * 2) * 1.6 + .7),
-    new THREE.MeshBasicMaterial({ map: poolTex, color: R.dim ? 0xffd9a0 : 0xfff0d8, transparent: true, opacity: R.dim ? .28 : .1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ map: poolTex, color: R.dim ? 0xffd9a0 : 0xfff0d8, transparent: true, opacity: R.dim ? .38 : .2, blending: THREE.AdditiveBlending, depthWrite: false }));
   pool.position.set(0, .12, .004); g.add(pool);
   if ((style === 'gold' || style === 'goldDark') && !opts.noLamp) {
     const lw = Math.max(.35, w * .5), ty = h / 2 + fw + .13;
@@ -1461,6 +1462,40 @@ function playerCamTarget() {
   { const k = Math.min(1, player.speed / 1.6), bob = Math.abs(Math.sin(player.phase)) * .028 * k, sway = Math.sin(player.phase) * .012 * k; camTmp.pos.set(player.pos.x + Math.cos(player.yaw) * sway, 1.64 + bob + jumpY, player.pos.z - Math.sin(player.yaw) * sway); }
   return camTmp;
 }
-window.DBG = { canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
+// ---------- museo bianco: pareti, soffitti, cornici e arredi bianchi, pavimento grigio chiaro ----------
+const whiteCache = new Map();
+let whiteOn = false;
+function whiteOf(m) {
+  let w = whiteCache.get(m); if (w) return w;
+  const kind = m.userData.white;
+  w = new THREE.MeshStandardMaterial({
+    color: kind === 'floor' ? 0x9d978d : kind === 'wall' ? 0xffffff : 0xf7f6f3,
+    roughness: kind === 'floor' ? .5 : .9, metalness: 0, envMapIntensity: kind === 'floor' ? .9 : .5,
+    vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity,
+    emissive: kind === 'ceil' ? 0x2a2a28 : kind === 'wall' ? 0x161616 : 0x000000,
+  });
+  whiteCache.set(m, w); return w;
+}
+function setWhite(on) {
+  whiteOn = on;
+  const fronts = new Set(paintings.map(P => P.mat));
+  const skip = new Set(); for (const p of people) p.g.traverse(o => skip.add(o));
+  scene.traverse(o => {
+    if (!o.isMesh || skip.has(o)) return;
+    if (on) {
+      if (!o.userData.origMat) o.userData.origMat = o.material;
+      const conv = m => (!m || !m.isMeshStandardMaterial || fronts.has(m) || m.map?.userData?.text) ? m : whiteOf(m);
+      o.material = Array.isArray(o.userData.origMat) ? o.userData.origMat.map(conv) : conv(o.userData.origMat);
+    } else if (o.userData.origMat) { o.material = o.userData.origMat; delete o.userData.origMat; }
+  });
+  scene.background.set(on ? 0xe9e7e2 : 0x1a1612); document.body.classList.toggle('white', on);
+  renderer.toneMappingExposure = on ? 1.0 : 1.15;
+  store.set('museo-white', on ? '1' : null);
+  const b = document.getElementById('whiteBtn'); if (b) { b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
+}
+document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
+if (store.get('museo-white') === '1') { const w = () => peopleReady ? setWhite(true) : setTimeout(w, 400); w(); }
+
+window.DBG = { setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 tick();

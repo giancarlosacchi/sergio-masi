@@ -128,6 +128,12 @@
   /* pulsanti */
   .hbtn{pointer-events:auto;cursor:pointer;position:fixed;z-index:13;font:600 12.5px var(--body);color:var(--ink);background:var(--glass);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 15px}
   .hbtn:hover{background:rgba(40,36,30,.85)}
+  #whiteBtn{position:absolute;pointer-events:auto;top:max(16px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
+  body.white #roomname span{color:#1c1a17;text-shadow:0 1px 18px rgba(255,255,255,.8)}
+  body.white #roomname small{color:#8a6a2a}
+  #whiteBtn svg{width:22px;height:22px;transition:transform .5s var(--ease)}
+  #whiteBtn.on{background:radial-gradient(circle at 30% 22%,#fff,#ece9e2 70%);color:#1c1a17;border-color:rgba(255,255,255,.9)}
+  #whiteBtn.on svg{transform:rotate(180deg)}
   #fsBtn{top:max(16px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
   /* pianta grande */
   #bigmap{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(10,9,8,0);backdrop-filter:blur(0);transition:background .35s var(--ease),backdrop-filter .35s var(--ease)}
@@ -185,6 +191,7 @@
 <div id="hud">
   <div id="prompt">Clicca per avvicinarti all'opera</div>
   <div id="roomname"><small>Sala</small><span></span></div>
+  <button id="whiteBtn" class="ib" type="button" aria-pressed="false" aria-label="Museo tutto bianco" title="Museo tutto bianco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/></svg></button>
   <canvas id="mini" width="264" height="264" aria-label="Mappa: tocca per aprire la pianta"></canvas>
 </div>
 <div id="help"><span class="t">Sinistra: cammina · Destra: guardati intorno</span><span class="d">Trascina per guardarti intorno · clicca il pavimento per andarci</span></div>
@@ -266,6 +273,6 @@
   try { localStorage.removeItem('museo-run'); } catch (e) {}
 })();
 </script>
-<script type="module">if (!window.__planB) import('./main.js?v=14').catch(e => { const el = document.getElementById('err'); el.hidden = false; el.textContent = 'Il museo non si è avviato: ' + (e && e.message || e); });</script>
+<script type="module">if (!window.__planB) import('./main.js?v=15').catch(e => { const el = document.getElementById('err'); el.hidden = false; el.textContent = 'Il museo non si è avviato: ' + (e && e.message || e); });</script>
 </body>
 </html>
