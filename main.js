@@ -415,7 +415,7 @@ function buildRoom(R) {
   if (R.floor === 'parquet') fm.color = new THREE.Color(.88, .82, .78);
   if (R.floor === 'stone') fm.color = new THREE.Color(1.35, 1.32, 1.25);
   if (R.floor === 'marble') fm.color = new THREE.Color(1.15, 1.12, 1.08);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.userData.keep = true; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
   // muri
   let wallMat, uvScale;
   if (R.style === 'damask') {
@@ -455,7 +455,7 @@ function buildRoom(R) {
       const tp = si.pt(mid, WT + td / 2); horiz ? box(full, th, td, trimC, tp.x, ty, tp.z, g) : box(td, th, full, trimC, tp.x, ty, tp.z, g);
     }
   }
-  wallMat.userData.white = "wall"; const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); wm.receiveShadow = true; g.add(wm); blockMeshes.push(wm);
+  wallMat.userData.white = "wall"; const wm = new THREE.Mesh(mergeGeometries(geos), wallMat); wm.receiveShadow = true; wm.userData.keep = true; g.add(wm); blockMeshes.push(wm);
   // soffitto e lucernario
   const ceilMat = new THREE.MeshStandardMaterial({ color: R.style === 'damask' ? 0xe6dccb : 0xf0ece4, roughness: .95, emissive: 0x2a2620 }); ceilMat.userData.white = "ceil";
   if (R.dome) buildDome(R, g, ceilMat);
@@ -573,10 +573,10 @@ function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
   }
   if (!opts.noLabel) {
     const lab = new THREE.Mesh(new THREE.BoxGeometry(.2, .125, .006), [M.white, M.white, M.white, M.white, new THREE.MeshStandardMaterial({ map: makeLabel(id, R), roughness: .6 }), M.white]);
-    lab.position.set(w / 2 + fw + .28, (opts.labelY ?? 1.4) - p.y, .004); g.add(lab);
+    lab.position.set(w / 2 + fw + .28, (opts.labelY ?? 1.4) - p.y, .004); lab.userData.keep = true; g.add(lab);
   }
   const P = { id, room: R, group: g, mesh: cv, mat: front, w, h, fw, normal: normal.clone(), center: new THREE.Vector3(p.x, p.y, p.z).addScaledVector(normal, .06), hi: null, wantHi: false, giant: !!opts.giant };
-  cv.userData.painting = P; canvasMeshes.push(cv); paintings.push(P);
+  cv.userData.painting = P; cv.userData.keep = true; canvasMeshes.push(cv); paintings.push(P);
   (opts.giant ? track(loadTex('art/' + id + '.jpg')) : lowTex(id)).then(t => { if (t) { P.low = t; if (!P.hi) { front.map = t; front.emissiveMap = t; front.bumpMap = t; front.color.set(0xffffff); front.emissive.set(0xffffff); front.needsUpdate = true; } } });
   return P;
 }
@@ -1024,8 +1024,10 @@ function populate() {
   for (let i = 0; i < (IS_TOUCH ? 5 : 12); i++) addWalker();
 }
 
+let whiteOn = false; // museo bianco: niente visitatori
 function updatePeople(dt, camPos) {
   for (const p of people) {
+    if (whiteOn) { p.g.visible = false; continue; }
     const d2 = p.g.position.distanceToSquared(camPos);
     const near = d2 < 40 * 40;
     if (p.kind === 'viewer') {
@@ -1055,7 +1057,7 @@ function updatePeople(dt, camPos) {
       }
     }
     if (near) p.mixer.update(dt);
-    p.g.visible = d2 < 70 * 70;
+    p.g.visible = !whiteOn && d2 < 70 * 70;
   }
 }
 
@@ -1197,6 +1199,7 @@ document.getElementById('fPrev').onclick = () => stepFocus(-1);
 
 // ---------- costruzione mondo ----------
 for (const R of ROOMS) buildRoom(R);
+const WALL_COLLIDERS = colliders.length; // i primi sono solo i muri (servono al museo bianco)
 buildDoorFrames(); buildGraph();
 for (const R of ROOMS) if (R.art) hangRoom(R);
 furnish(); atrioDecor();
@@ -1205,7 +1208,7 @@ Promise.race([peoplePromise, new Promise(r => setTimeout(r, TMO * 1.5))]).then((
   if (stuck.length) showError('Alcuni file non hanno risposto in tempo (' + stuck.slice(0, 6).join(', ') + '). Il museo si apre lo stesso.');
   try {
     if (Object.keys(CLIPS).length && Object.keys(AV).length >= AV_F.length + AV_M.length + AV_K.length + 1) {
-      populate();
+      populate(); if (whiteOn) setWhite(true);
     }
   } catch (e) { loadErrors.push('persone: ' + e.message); }
   if (loadErrors.length) showError('Alcune persone non sono state caricate (' + loadErrors.length + '). Il museo funziona lo stesso.');
@@ -1296,7 +1299,7 @@ function drawMini() {
   if (curRoom) { c.fillStyle = 'rgba(216,180,106,.16)'; c.fillRect((curRoom.x0 - WB.x0) * PPM, (curRoom.z0 - WB.z0) * PPM, (curRoom.x1 - curRoom.x0) * PPM, (curRoom.z1 - curRoom.z0) * PPM); }
   c.drawImage(visCv, 0, 0);
   c.fillStyle = 'rgba(255,255,255,.55)';
-  for (const p of people) { const dx = p.g.position.x - player.pos.x, dz = p.g.position.z - player.pos.z; if (dx * dx + dz * dz > RADAR_M * RADAR_M) continue; c.beginPath(); c.arc((p.g.position.x - WB.x0) * PPM, (p.g.position.z - WB.z0) * PPM, 2.4 / k, 0, 7); c.fill(); }
+  if (!whiteOn) for (const p of people) { const dx = p.g.position.x - player.pos.x, dz = p.g.position.z - player.pos.z; if (dx * dx + dz * dz > RADAR_M * RADAR_M) continue; c.beginPath(); c.arc((p.g.position.x - WB.x0) * PPM, (p.g.position.z - WB.z0) * PPM, 2.4 / k, 0, 7); c.fill(); }
   c.restore();
   // tu: freccia fissa verso l'alto
   c.fillStyle = '#e3c27a'; c.beginPath(); c.moveTo(h, h - S * .075); c.lineTo(h + S * .05, h + S * .055); c.lineTo(h, h + S * .025); c.lineTo(h - S * .05, h + S * .055); c.closePath(); c.fill();
@@ -1462,39 +1465,48 @@ function playerCamTarget() {
   { const k = Math.min(1, player.speed / 1.6), bob = Math.abs(Math.sin(player.phase)) * .028 * k, sway = Math.sin(player.phase) * .012 * k; camTmp.pos.set(player.pos.x + Math.cos(player.yaw) * sway, 1.64 + bob + jumpY, player.pos.z - Math.sin(player.yaw) * sway); }
   return camTmp;
 }
-// ---------- museo bianco: pareti, soffitti, cornici e arredi bianchi, pavimento grigio chiaro ----------
-const whiteCache = new Map();
-let whiteOn = false;
-function whiteOf(m) {
-  let w = whiteCache.get(m); if (w) return w;
-  const kind = m.userData.white;
-  w = new THREE.MeshStandardMaterial({
-    color: kind === 'floor' ? 0x9d978d : kind === 'wall' ? 0xffffff : 0xf7f6f3,
-    roughness: kind === 'floor' ? .5 : .9, metalness: 0, envMapIntensity: kind === 'floor' ? .9 : .5,
-    vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity,
-    emissive: kind === 'ceil' ? 0x2a2a28 : kind === 'wall' ? 0x161616 : 0x000000,
-  });
-  whiteCache.set(m, w); return w;
-}
+// ---------- museo bianco: uno spazio semplicissimo, senza visitatori ----------
+// restano solo pavimento (grigio chiaro), muri bianchi, un soffitto piatto e i quadri senza cornice;
+// spariscono colonne, modanature, lucernari, cornici, lampade, panche, arredi (e i loro ingombri)
+const WHITE_FLOOR = new THREE.MeshStandardMaterial({ color: 0x9c9b98, roughness: .5, envMapIntensity: .3 });
+const WHITE_WALL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, envMapIntensity: .1, emissive: 0x303030 });
+const WHITE_CEIL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x9a9a98, side: THREE.DoubleSide });
+let whiteCeils = null, allColliders = null;
+const TM0 = renderer.toneMapping; let envSaved = null;
 function setWhite(on) {
-  whiteOn = on;
-  const fronts = new Set(paintings.map(P => P.mat));
-  const skip = new Set(); for (const p of people) p.g.traverse(o => skip.add(o));
-  scene.traverse(o => {
-    if (!o.isMesh || skip.has(o)) return;
-    if (on) {
-      if (!o.userData.origMat) o.userData.origMat = o.material;
-      const conv = m => (!m || !m.isMeshStandardMaterial || fronts.has(m) || m.map?.userData?.text) ? m : whiteOf(m);
-      o.material = Array.isArray(o.userData.origMat) ? o.userData.origMat.map(conv) : conv(o.userData.origMat);
-    } else if (o.userData.origMat) { o.material = o.userData.origMat; delete o.userData.origMat; }
+  const was = whiteOn; whiteOn = on;
+  if (!whiteCeils) whiteCeils = ROOMS.map(R => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(R.W, R.D), WHITE_CEIL); m.rotation.x = Math.PI / 2;
+    m.position.set(R.cx, R.h, R.cz); m.visible = false; m.userData.keep = true; scene.add(m); return m;
   });
-  scene.background.set(on ? 0xe9e7e2 : 0x1a1612); document.body.classList.toggle('white', on);
+  for (const c of whiteCeils) c.visible = on;
+  scene.traverse(o => {
+    if (o === scene || o.isLight || whiteCeils.includes(o)) return;
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    if (o.userData.keep) {
+      if (!o.userData.orig) o.userData.orig = o.material;
+      const m = o.userData.orig, k = m.userData?.white;
+      o.material = on && k === 'floor' ? WHITE_FLOOR : on && k === 'wall' ? WHITE_WALL : m;
+      return;
+    }
+    if (on) { if (o.userData.vis === undefined) o.userData.vis = o.visible; o.visible = false; }
+    else if (o.userData.vis !== undefined) { o.visible = o.userData.vis; delete o.userData.vis; }
+  });
+  // ingombri: nel museo bianco contano solo i muri
+  if (on) {
+    if (!was) allColliders = colliders.slice();
+    else allColliders.push(...colliders.slice(WALL_COLLIDERS)); // aggiunti mentre era già bianco
+    colliders.length = WALL_COLLIDERS;
+  } else if (was && allColliders) { colliders.length = 0; colliders.push(...allColliders); }
+  scene.background.set(on ? 0xe9e7e2 : 0x1a1612); hemi.color.set(on ? 0xffffff : 0xfff6ea); renderer.toneMapping = on ? THREE.NeutralToneMapping : TM0;
+  if (on) { if (scene.environment) envSaved = scene.environment; scene.environment = null; } else if (envSaved) scene.environment = envSaved;
+  hemi.intensity = on ? 2.3 : 1.3; hemi.groundColor.set(on ? 0xdedede : 0xcbbca6); sun.color.set(on ? 0xffffff : 0xfff3e2); document.body.classList.toggle('white', on);
   renderer.toneMappingExposure = on ? 1.0 : 1.15;
   store.set('museo-white', on ? '1' : null);
   const b = document.getElementById('whiteBtn'); if (b) { b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
 }
 document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
-if (store.get('museo-white') === '1') { const w = () => peopleReady ? setWhite(true) : setTimeout(w, 400); w(); }
+if (store.get('museo-white') === '1') setWhite(true);
 
 window.DBG = { setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
