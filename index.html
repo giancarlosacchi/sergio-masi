@@ -60,7 +60,7 @@ main{position:relative;z-index:1}
 .hero h1 .dot{transition:color 1.4s ease .2s}
 .hero.lit h1 .dot{color:#f2cc7c}
 .hero .above{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;margin-bottom:clamp(14px,2.2vw,26px)}
-.hero .above.eyebrow{color:rgba(244,241,234,.72)}
+.hero .above .eyebrow{color:rgba(244,241,234,.72)}
 .hero .below{position:absolute;left:50%;top:100%;width:min(560px,88vw);margin:clamp(20px,3vw,36px) 0 0 calc(min(560px,88vw) / -2)}
 .hero .below p{margin:0 0 26px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(244,241,234,.84)}
 .hero .cta{justify-content:center}
@@ -293,14 +293,25 @@ main>.wrap{z-index:1}
 /* niente barra di scorrimento: il sito scorre lo stesso, ma la pagina non si sposta quando compare */
 html{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+/* il buio si dissolve: la parte nera resta ferma mentre si scorre e si trasforma sul posto */
+.pin{position:relative;height:calc(max(100svh,560px) + 85svh)}
+.hero{position:sticky;top:0;z-index:1;background:transparent;--p:0;--q:0;--e:1}
+.hero .dark{position:absolute;inset:0;background:#000;opacity:calc(1 - var(--q));pointer-events:none}
+.hero .wall{opacity:calc(1 - var(--q));transform:rotate(calc(-9deg + 7deg * var(--q))) scale(calc(1 + .45 * var(--q)))}
+.hero .shade{opacity:calc(1 - var(--q))}
+.hero h1{color:color-mix(in srgb,#f4f1ea,var(--ink) calc(var(--q) * 100%))}
+.hero .above,.hero .below{opacity:var(--e);translate:0 calc((1 - var(--e)) * -36px)}
+.hero.lit .scrollcue{opacity:var(--e);transition:opacity .2s}
 html.measure .rise,html.measure .work,html.measure .work *{animation:none!important;transition:none!important}
 </style>
 <main>
+<div class="pin">
 <header class="hero">
+  <div class="dark" aria-hidden="true"></div>
   <div class="wall" aria-hidden="true"></div>
   <div class="shade" aria-hidden="true"></div>
   <div class="center">
-    <div class="above eyebrow fade">Mostra antologica · Le opere del nonno</div>
+    <div class="above"><div class="eyebrow fade">Mostra antologica · Le opere del nonno</div></div>
     <h1 aria-label="Sergio Masi">Sergio Masi<span class="dot">.</span></h1>
     <div class="below">
       <p class="fade d2">Centotredici quadri, otto sale e un museo da attraversare a piedi, come se ci foste dentro.</p>
@@ -312,6 +323,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   </div>
   <div class="scrollcue" aria-hidden="true"></div>
 </header>
+</div>
 <script>
 /* intro: a ogni apertura (o refresh) il nome si scrive lettera per lettera, esattamente dove resta;
    dopo il punto le opere si accendono intorno nel buio */
@@ -343,6 +355,17 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
       wall.appendChild(col);
     }
   }).catch(() => {});
+
+  // scorrimento: 0 = tutto buio, 1 = buio sparito
+  const pin = hero.parentElement; let pr = 0;
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function prog() {
+    pr = 0; const E = pin.offsetHeight - hero.offsetHeight; if (E <= 0) return;
+    const p = Math.max(0, Math.min(1, -pin.getBoundingClientRect().top / E));
+    hero.style.setProperty('--p', p.toFixed(4)); hero.style.setProperty('--q', ss(.08, .92, p).toFixed(4)); hero.style.setProperty('--e', (1 - ss(0, .38, p)).toFixed(4));
+  }
+  const onScroll = () => { if (!pr) pr = requestAnimationFrame(prog); };
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); prog();
 
   // lettere del nome
   const chars = [];
@@ -440,7 +463,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   const ph = Array.from({ length: 12 }, () => [R() * 6.28, R() * 6.28, R() * 6.28]);
   const nz = (s, p) => Math.sin(s * .011 + p[0]) * .5 + Math.sin(s * .027 + p[1]) * .3 + Math.sin(s * .067 + p[2]) * .2;
   const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0;
+  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, pinEnd = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0;
 
   // curva morbida che passa esattamente per i punti dati (Catmull-Rom centripeta: niente anse o riccioli)
   function spline(pts) {
@@ -492,7 +515,11 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     root.classList.add('measure'); // misure senza le animazioni di comparsa
     const mr = main.getBoundingClientRect(), X = x => x - mr.left, Y = y => y - mr.top;
     const W = main.clientWidth, H = main.scrollHeight, cs = getComputedStyle(root);
-    const g = dotGeom(dot), start = { x: X(g.x), y: Y(g.y) };
+    // la parte nera resta ferma per un tratto: la pennellata parte dal punto quando il buio è sparito
+    const hero = dot.closest('.hero'), pin = hero.parentElement, hr = hero.getBoundingClientRect(), pnr = pin.getBoundingClientRect();
+    const E = pin.classList.contains('pin') ? pin.offsetHeight - hero.offsetHeight : 0;
+    const g = dotGeom(dot), start = { x: X(g.x), y: Y(pnr.top) + E + (g.y - hr.top) };
+    pinEnd = pnr.top + scrollY + E;
     W0 = Math.max(9, Math.min(17, W * .012));
     // sotto ogni titolo: dall'inizio alla fine dell'ultima riga, appena sotto le lettere
     const marks = [...main.querySelectorAll('.wrap h2')].map(h => {
@@ -631,7 +658,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     const left = root.scrollHeight - (scrollY + innerHeight);
     if (left < 2) return N - 1;
     const tail = Math.max(0, innerHeight * .36 - left);
-    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + scrollY * 1.15); // finché non si scorre, resta nel punto
+    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + Math.max(0, scrollY - pinEnd) * 1.15); // finché non si scorre, resta nel punto
     let lo = 0, hi = N - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (ymax[m] < y) lo = m + 1; else hi = m; }
     return lo;
