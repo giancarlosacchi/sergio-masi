@@ -40,6 +40,12 @@
   h1 span:nth-child(2){animation-delay:.12s;color:var(--gold);font-style:italic}
   h1 span:nth-child(3){animation-delay:.24s}
   @keyframes rise{to{opacity:1;transform:none}}
+  /* la frase d'ingresso: compare parola per parola, sempre più veloce */
+  h1.immersi{font-size:clamp(30px,5.4vw,66px);line-height:1.05;max-width:min(13.5em,92vw);text-wrap:balance}
+  h1.immersi span{animation:none;opacity:0;transform:translateY(.35em);transition:opacity .6s ease,transform .8s var(--ease)}
+  h1.immersi span:nth-child(n){color:inherit;font-style:normal}
+  h1.immersi span.on{opacity:1;transform:none}
+  h1.immersi span.gold{color:var(--gold);font-style:italic}
   /* l'opera in primo piano: cambia ogni pochi secondi, con il suo titolo */
   .feat{margin:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:rise 1.2s .35s var(--ease) forwards}
   .feat .pic{position:relative;width:min(300px,62vw,34vh);aspect-ratio:1;display:grid;place-items:center}
@@ -183,7 +189,7 @@
   <a class="back pill glass" href="index.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>Torna al sito</a>
   <div class="stage">
     <div class="kicker">Mostra antologica · Museo 3D</div>
-    <h1><span>Sergio</span> <span>Masi</span></h1>
+    <h1 class="immersi" aria-label="Immergiti nel mondo pieno di colori di Sergio Masi">Immergiti nel mondo pieno di colori di Sergio Masi.</h1>
     <figure class="feat" id="feat"><div class="pic"></div><figcaption><em id="featT">&nbsp;</em><small id="featM">&nbsp;</small></figcaption></figure>
     <div class="progress">
       <div class="bar"><b id="bar"></b></div>
@@ -213,6 +219,15 @@
 <div id="load" hidden></div>
 
 <script>
+// frase d'ingresso, parola per parola: la prima si fa aspettare, poi accelerano
+(function () {
+  const h = document.querySelector('h1.immersi'); if (!h) return;
+  const words = h.textContent.trim().split(/\s+/); h.textContent = '';
+  const spans = words.map((w, i) => { const s = document.createElement('span'); s.textContent = w; s.setAttribute('aria-hidden', 'true'); if (i >= words.length - 2) s.className = 'gold'; h.append(s, i < words.length - 1 ? ' ' : ''); return s; });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spans.forEach(s => s.classList.add('on')); return; }
+  let t = 300, gap = 540;
+  spans.forEach(s => { setTimeout(() => s.classList.add('on'), t); t += gap; gap = Math.max(70, gap * .74); });
+})();
 // ingresso: pareti di quadri che scorrono e un'opera in primo piano con il suo titolo, mentre il museo si carica
 (function () {
   const rowsEl = document.getElementById('rows'), pic = document.querySelector('#feat .pic'), fT = document.getElementById('featT'), fM = document.getElementById('featM');
