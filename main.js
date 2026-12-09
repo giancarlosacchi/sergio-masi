@@ -16,8 +16,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
    ========================================================================= */
 
 const DATA = await (await fetch('art.json?v=6')).json();
-try { await Promise.race([Promise.all([document.fonts.load('italic 40px "Instrument Serif"'), document.fonts.load('500 20px "IBM Plex Mono"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-await Promise.race([Promise.all(['500 64px "Cormorant Garamond"', 'italic 30px "Cormorant Garamond"', '600 30px "Cormorant Garamond"', '600 30px Inter', '400 25px Inter'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]);
+try { await Promise.race([Promise.all(['800 64px "DM Sans"', '700 40px "DM Sans"', '600 30px "DM Sans"', '500 20px "DM Sans"', '400 25px "DM Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
 
 // ---------- caricamento ----------
 let loadTotal = 0, loadDone = 0;
@@ -516,7 +515,7 @@ function buildDoorFrames() {
       const [A, B] = rooms;
       for (const [from, to] of [[A, B], [B, A]]) {
         if (to.key === 'atrio') continue;
-        const t = textTex(1024, 160, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '600 92px "Cormorant Garamond", serif'; c.fillText(to.name.toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, 112); });
+        const t = textTex(1024, 160, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '800 92px "DM Sans", sans-serif'; c.fillText(to.name.toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, 112); });
         const pl = new THREE.Mesh(new THREE.PlaneGeometry(d.w + .8, (d.w + .8) * 160 / 1024), new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: .6, roughness: .4 }));
         const toC = new THREE.Vector3(from.cx - p.x, 0, from.cz - p.z);
         const n = horiz ? new THREE.Vector3(0, 0, Math.sign(toC.z)) : new THREE.Vector3(Math.sign(toC.x), 0, 0);
@@ -538,9 +537,9 @@ function fitText(c, t, x, y, maxW, size) { let s = size; while (s > 22 && c.meas
 function makeLabel(id, room) {
   return textTex(320, 200, (c, w, h) => {
     c.fillStyle = '#f7f4ee'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#1c1a17'; c.font = 'italic 40px "Instrument Serif", Georgia, serif'; fitText(c, TITLES[id] || 'Senza titolo', 22, 62, w - 40, 40);
-    c.font = '500 20px "IBM Plex Mono", monospace'; c.fillStyle = '#4a453d'; c.fillText('Inv. ' + id, 22, 102);
-    c.fillStyle = '#6d665c'; c.font = '22px "Instrument Sans", sans-serif'; c.fillText(room.name, 22, 140); c.fillText('Archivio di famiglia', 22, 172);
+    c.fillStyle = '#1c1a17'; c.font = '700 40px "DM Sans", sans-serif'; fitText(c, TITLES[id] || 'Senza titolo', 22, 62, w - 40, 40);
+    c.font = '500 20px "DM Sans", sans-serif'; c.fillStyle = '#4a453d'; c.fillText('Inv. ' + id, 22, 102);
+    c.fillStyle = '#6d665c'; c.font = '22px "DM Sans", sans-serif'; c.fillText(room.name, 22, 140); c.fillText('Archivio di famiglia', 22, 172);
   });
 }
 function addPainting(R, id, p, rotY, normal, w, h, style, opts = {}) {
@@ -686,11 +685,11 @@ function infoTotem(R) {
   const g = new THREE.Group(); g.position.copy(p); g.rotation.y = si.rot; scene.add(g);
   const t = textTex(600, 900, (c, w, h) => {
     c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b08a3e'; c.font = '600 22px Inter'; c.fillText('SALA', 50, 90);
-    c.fillStyle = '#1c1a17'; c.font = '500 64px "Cormorant Garamond", serif'; let y = wrapText(c, R.name, 50, 165, 500, 66);
+    c.fillStyle = '#b08a3e'; c.font = '600 22px "DM Sans"'; c.fillText('SALA', 50, 90);
+    c.fillStyle = '#1c1a17'; c.font = '800 64px "DM Sans", sans-serif'; let y = wrapText(c, R.name, 50, 165, 500, 66);
     c.fillStyle = '#b08a3e'; c.fillRect(50, y + 30, 60, 3);
-    c.fillStyle = '#3a352f'; c.font = '25px Inter'; wrapText(c, R.text, 50, y + 90, 500, 40);
-    c.fillStyle = '#8d857a'; c.font = '20px Inter'; c.fillText(R.giant ? '1 opera' : DATA.rooms[R.art].ids.length + ' opere', 50, h - 60);
+    c.fillStyle = '#3a352f'; c.font = '25px "DM Sans"'; wrapText(c, R.text, 50, y + 90, 500, 40);
+    c.fillStyle = '#8d857a'; c.font = '20px "DM Sans"'; c.fillText(R.giant ? '1 opera' : DATA.rooms[R.art].ids.length + ' opere', 50, h - 60);
   });
   const face = new THREE.MeshStandardMaterial({ map: t, roughness: .7 });
   const slab = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.35, .05), [M.black, M.black, M.black, M.black, face, face]); slab.position.y = 1.25; slab.castShadow = true; g.add(slab);
@@ -701,7 +700,7 @@ function infoTotem(R) {
 function exitSign(R) {
   const d = R.doors[0], si = sideInfo(R, d.s); const tang = new THREE.Vector3(si.n.z, 0, -si.n.x);
   const p = si.pt(d.c, WT + .06).addScaledVector(tang, -(d.w / 2 + 1.1)); p.y = d.h + .25;
-  const t = textTex(256, 96, (c, w, h) => { c.fillStyle = '#0a7d3b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '600 46px Inter'; c.fillText('USCITA', 70, 64); c.fillRect(18, 28, 28, 40); });
+  const t = textTex(256, 96, (c, w, h) => { c.fillStyle = '#0a7d3b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '600 46px "DM Sans"'; c.fillText('USCITA', 70, 64); c.fillRect(18, 28, 28, 40); });
   const m = new THREE.Mesh(new THREE.BoxGeometry(.42, .16, .06), [M.white, M.white, M.white, M.white, new THREE.MeshBasicMaterial({ map: t, color: 0xdddddd }), M.white]);
   m.position.copy(p); m.rotation.y = si.rot; scene.add(m);
 }
@@ -715,7 +714,7 @@ function securityCam(R) {
 function hygrometer(R) {
   const d = R.doors[0], si = sideInfo(R, d.s); const tang = new THREE.Vector3(si.n.z, 0, -si.n.x);
   const p = si.pt(d.c, WT + .02).addScaledVector(tang, d.w / 2 + .9); p.y = 1.5;
-  const t = textTex(128, 96, c => { c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, 128, 96); c.fillStyle = '#9fb3a0'; c.fillRect(14, 14, 100, 48); c.fillStyle = '#123'; c.font = '600 22px Inter'; c.fillText('20.6°', 22, 38); c.font = '16px Inter'; c.fillText('52%', 26, 56); });
+  const t = textTex(128, 96, c => { c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, 128, 96); c.fillStyle = '#9fb3a0'; c.fillRect(14, 14, 100, 48); c.fillStyle = '#123'; c.font = '600 22px "DM Sans"'; c.fillText('20.6°', 22, 38); c.font = '16px "DM Sans"'; c.fillText('52%', 26, 56); });
   const m = new THREE.Mesh(new THREE.BoxGeometry(.11, .085, .03), [M.white, M.white, M.white, M.white, new THREE.MeshStandardMaterial({ map: t }), M.white]);
   m.position.copy(p); m.rotation.y = si.rot; scene.add(m);
 }
@@ -750,19 +749,19 @@ function atrioDecor() {
     for (let i = 0; i < 3; i++) box(1.4, 1.4, .04, M.darkWood, sx * .95, 1.1 + i * 1.75, dz - .2);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 10), M.brass); knob.position.set(sx * .18, 2.7, dz - .22); scene.add(knob);
   }
-  const title = textTex(2048, 300, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '500 150px "Cormorant Garamond", serif'; c.fillText('COLORE · MATERIA · RITMO', w / 2, 190); });
+  const title = textTex(2048, 300, (c, w) => { c.fillStyle = '#c9a85a'; c.textAlign = 'center'; c.font = '800 150px "DM Sans", sans-serif'; c.fillText('COLORE · MATERIA · RITMO', w / 2, 190); });
   const tp = new THREE.Mesh(new THREE.PlaneGeometry(9, 9 * 300 / 2048), new THREE.MeshStandardMaterial({ map: title, transparent: true, metalness: .7, roughness: .35 })); tp.position.set(0, 7.3, dz - .05); tp.rotation.y = Math.PI; scene.add(tp);
   const wel = textTex(1000, 1300, (c, w, h) => {
     c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b08a3e'; c.font = '600 30px Inter'; c.fillText('BENVENUTI', 80, 140);
-    c.fillStyle = '#1c1a17'; c.font = '500 104px "Cormorant Garamond", serif'; c.fillText('Le opere', 80, 270); c.fillText('del Nonno', 80, 380);
+    c.fillStyle = '#b08a3e'; c.font = '600 30px "DM Sans"'; c.fillText('BENVENUTI', 80, 140);
+    c.fillStyle = '#1c1a17'; c.font = '800 104px "DM Sans", sans-serif'; c.fillText('Le opere', 80, 270); c.fillText('del Nonno', 80, 380);
     c.fillStyle = '#b08a3e'; c.fillRect(80, 430, 90, 4);
-    c.fillStyle = '#3a352f'; c.font = '34px Inter';
+    c.fillStyle = '#3a352f'; c.font = '34px "DM Sans"';
     wrapText(c, 'Una vita passata tra pennelli, colori e materiali di recupero. Questa mostra raccoglie i suoi quadri, divisi per affinità: le figure fiorite, il serraglio di animali blu, i ritmi ottici, la materia, i grandi formati.', 80, 520, 840, 54);
-    c.fillStyle = '#8d857a'; c.font = '28px Inter'; c.fillText('Prendetevi il tempo che serve.', 80, h - 110);
+    c.fillStyle = '#8d857a'; c.font = '28px "DM Sans"'; c.fillText('Prendetevi il tempo che serve.', 80, h - 110);
   });
   const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.86, .04), [M.white, M.white, M.white, M.white, M.white, new THREE.MeshStandardMaterial({ map: wel, roughness: .7 })]); panel.position.set(-4.4, 2.2, R.z1 - WT - .03); scene.add(panel);
-  const mp = textTex(1000, 1300, (c, w, h) => { c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#b08a3e'; c.font = '600 30px Inter'; c.fillText('PIANTA DEL MUSEO', 80, 140); drawPlan(c, 60, 200, w - 120, h - 330, { labels: true }); c.fillStyle = '#8d857a'; c.font = '26px Inter'; c.fillText('● Voi siete qui', 80, h - 80); });
+  const mp = textTex(1000, 1300, (c, w, h) => { c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#b08a3e'; c.font = '600 30px "DM Sans"'; c.fillText('PIANTA DEL MUSEO', 80, 140); drawPlan(c, 60, 200, w - 120, h - 330, { labels: true }); c.fillStyle = '#8d857a'; c.font = '26px "DM Sans"'; c.fillText('● Voi siete qui', 80, h - 80); });
   const mpanel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.86, .04), [M.white, M.white, M.white, M.white, M.white, new THREE.MeshStandardMaterial({ map: mp, roughness: .7 })]); mpanel.position.set(4.4, 2.2, R.z1 - WT - .03); scene.add(mpanel);
   // scultura: piramide a scacchi (dalle foto dello studio)
   const ck = textTex(512, 512, c => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#e0306a' : '#3aa646'; c.fillRect(i * 32, j * 128, 32, 128); } noise(c, 512, 512, 16); });
@@ -789,7 +788,7 @@ function drawPlan(c, x, y, w, h, o = {}) {
   for (const { p, d } of doorsBuilt.values()) { const horiz = d.s === 'N' || d.s === 'S'; c.fillStyle = o.labels ? '#e8e1d4' : 'rgba(40,34,28,1)'; if (horiz) c.fillRect(X(p.x - d.w / 2), Y(p.z) - 3, d.w * s, 6); else c.fillRect(X(p.x) - 3, Y(p.z - d.w / 2), 6, d.w * s); }
   if (o.labels) {
     c.fillStyle = '#3a352f'; c.textAlign = 'center';
-    for (const r of ROOMS) { c.font = `${Math.max(16, Math.min(24, (r.x1 - r.x0) * s / 7))}px Inter`; const ls = r.name.split(' '); ls.forEach((l, i) => c.fillText(l, X(r.cx), Y(r.cz) + 8 + (i - (ls.length - 1) / 2) * 26)); }
+    for (const r of ROOMS) { c.font = `${Math.max(16, Math.min(24, (r.x1 - r.x0) * s / 7))}px "DM Sans"`; const ls = r.name.split(' '); ls.forEach((l, i) => c.fillText(l, X(r.cx), Y(r.cz) + 8 + (i - (ls.length - 1) / 2) * 26)); }
     c.fillStyle = '#c0392b'; c.beginPath(); c.arc(X(0), Y(6), 10, 0, 7); c.fill(); c.textAlign = 'left';
   }
 }
@@ -1234,10 +1233,10 @@ function drawBig() {
     c.strokeStyle = hov ? '#e3c27a' : 'rgba(255,255,255,.55)'; c.lineWidth = (hov ? 2.5 : 1.5) * dpr; c.strokeRect(x, y, w, h);
     const n = r.giant ? '1 opera' : r.art ? DATA.rooms[r.art].ids.length + ' opere' : 'ingresso';
     c.textAlign = 'center'; c.fillStyle = hov ? '#fff' : 'rgba(243,239,230,.92)';
-    const fs = Math.max(11, Math.min(22, w / 9 / dpr)) * dpr; c.font = `400 ${fs}px "Instrument Serif", Georgia, serif`;
+    const fs = Math.max(11, Math.min(22, w / 9 / dpr)) * dpr; c.font = `800 ${fs}px "DM Sans", sans-serif`;
     const words = r.name.split(' '); const lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [r.name];
     lines.forEach((l, i) => c.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * fs * 1.05));
-    c.font = `500 ${Math.max(9, fs * .45)}px "IBM Plex Mono", monospace`; c.fillStyle = 'rgba(227,194,122,.9)'; c.fillText(n.toUpperCase(), x + w / 2, y + h / 2 + (lines.length / 2) * fs * 1.05 + fs * .55);
+    c.font = `500 ${Math.max(9, fs * .45)}px "DM Sans", sans-serif`; c.fillStyle = 'rgba(227,194,122,.9)'; c.fillText(n.toUpperCase(), x + w / 2, y + h / 2 + (lines.length / 2) * fs * 1.05 + fs * .55);
   }
   for (const { p, d } of doorsBuilt.values()) { const horiz = d.s === 'N' || d.s === 'S'; c.fillStyle = 'rgba(16,15,13,1)'; if (horiz) c.fillRect(X(p.x - d.w / 2), Y(p.z) - 4 * dpr, d.w * s, 8 * dpr); else c.fillRect(X(p.x) - 4 * dpr, Y(p.z - d.w / 2), 8 * dpr, d.w * s); }
   // tu sei qui
@@ -1302,7 +1301,7 @@ function drawMini() {
   c.fillStyle = '#e3c27a'; c.beginPath(); c.moveTo(h, h - S * .075); c.lineTo(h + S * .05, h + S * .055); c.lineTo(h, h + S * .025); c.lineTo(h - S * .05, h + S * .055); c.closePath(); c.fill();
   // N che gira sul bordo
   const na = player.yaw - Math.PI / 2, nr = h - S * .085;
-  c.font = `600 ${Math.round(S * .085)}px "IBM Plex Mono", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(243,239,230,.85)';
+  c.font = `600 ${Math.round(S * .085)}px "DM Sans", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(243,239,230,.85)';
   c.fillText('N', h + Math.cos(na) * nr, h + Math.sin(na) * nr);
 }
 function onRoomChange(R) {

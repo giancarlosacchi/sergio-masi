@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Museo 3D · Sergio Masi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..900;1,9..40,400..900&display=swap" rel="stylesheet">
 <style>
   /* Ingresso del museo: buio di sala, una cornice che si riempie di quadri mentre il museo viene allestito */
   :root{
     --ink:#f3efe6; --muted:#a9a395; --gold:#e3c27a; --gold-deep:#a8823c; --bg:#100f0d; --glass:rgba(14,13,11,.62);
-    --display:"Instrument Serif", Georgia, serif; --body:"Instrument Sans", system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, monospace;
+    --display:"DM Sans", system-ui, sans-serif; --body:"DM Sans", system-ui, sans-serif; --mono:"DM Sans", system-ui, sans-serif;
     --ease:cubic-bezier(.22,.8,.2,1);
   }
   *{box-sizing:border-box}
@@ -151,6 +151,12 @@
   #focus .btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   @media (max-width:700px){#mini{width:104px;height:104px}.how{display:none}#help{font-size:11.5px}}
   @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  /* ---------- tipografia: DM Sans (come la presentazione Moray) ---------- */
+  h1{font-weight:800;letter-spacing:-.04em}
+  h1 span:nth-child(2){font-style:normal}
+  .feat em,#focus h2{font-style:normal;font-weight:700;letter-spacing:-.02em}
+  #roomname span,.bm-head span{font-weight:800;letter-spacing:-.03em}
+  .kicker,#roomname small{font-weight:700}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -260,6 +266,6 @@
   try { localStorage.removeItem('museo-run'); } catch (e) {}
 })();
 </script>
-<script type="module">if (!window.__planB) import('./main.js?v=13').catch(e => { const el = document.getElementById('err'); el.hidden = false; el.textContent = 'Il museo non si è avviato: ' + (e && e.message || e); });</script>
+<script type="module">if (!window.__planB) import('./main.js?v=14').catch(e => { const el = document.getElementById('err'); el.hidden = false; el.textContent = 'Il museo non si è avviato: ' + (e && e.message || e); });</script>
 </body>
 </html>

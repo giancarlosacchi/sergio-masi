@@ -9,15 +9,15 @@
 <link rel="icon" href="art_s/082.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..900;1,9..40,400..900&display=swap" rel="stylesheet">
 <style>
 /* Layout: lo studio del pittore che diventa museo — ingresso a tutta immagine, poi sale e catalogo come pareti di quadri */
 :root{
   --wall:#f2f0ea; --paper:#fbfaf6; --ink:#1b1c1a; --muted:#64665f; --line:#dcd8cd;
   --cobalt:#2446a6; --vermilion:#c8382c; --leaf:#3c7a4a; --gold:#a07a2c; --chip:#e8e5dc;
-  --display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --body:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
-  --mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --display:"DM Sans", system-ui, sans-serif;
+  --body:"DM Sans", system-ui, sans-serif;
+  --mono:"DM Sans", system-ui, sans-serif;
   --ease:cubic-bezier(.22,.8,.2,1);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -236,6 +236,14 @@ footer{position:relative;z-index:1}
 #lb .ib.prev:hover svg{transform:translateX(-3px)} #lb .ib.next:hover svg{transform:translateX(3px)} #lb .ib.x:hover svg{transform:rotate(90deg)}
 .chip{transition:background .3s var(--ease),color .3s,border-color .3s,transform .3s var(--ease),box-shadow .3s}
 .chip[aria-pressed="true"]{box-shadow:0 6px 16px rgba(0,0,0,.2)}
+/* ---------- tipografia: DM Sans (come la presentazione Moray) ---------- */
+h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
+.hero h1 .w:nth-child(2) span{font-style:normal}
+.work .tt,#lb .bar b{font-style:normal;font-weight:700;letter-spacing:-.02em}
+.intro .lede::first-letter{font-weight:800}
+.eyebrow,.room .n{font-weight:700}
+.work small,#lb .bar span{letter-spacing:0}
+#veil span{font-weight:800;letter-spacing:-.03em}
 </style>
 
 
