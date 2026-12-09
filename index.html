@@ -247,21 +247,27 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
 </style>
 
 
-<!-- intro: a ogni apertura (o refresh) schermo nero, "Sergio Masi." battuto a macchina; poi si entra nel sito attraverso il punto -->
+<!-- intro: a ogni apertura (o refresh) schermo nero, "Sergio Masi." battuto a macchina;
+     poi il punto si apre sul sito e le lettere volano a diventare il titolo della home -->
 <style>
-#intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;cursor:default;overflow:hidden;
+#intro{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;cursor:default;overflow:hidden;
   transition:opacity .7s cubic-bezier(.65,0,.35,1),visibility 0s .7s;-webkit-tap-highlight-color:transparent}
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
-#intro .t{font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;padding:0 .3em}
+#intro .bg{position:absolute;inset:0;background:#000}
+#intro .t{position:relative;font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;padding:0 .3em}
 /* le lettere occupano già il loro posto (la scritta non si sposta mentre viene battuta) e compaiono di colpo */
-#intro .t span{visibility:hidden}
+#intro .t span{display:inline-block;visibility:hidden;transform-origin:0 0;
+  transition:transform 1.45s cubic-bezier(.72,0,.18,1),color 1.2s ease .2s,opacity .6s ease}
 #intro .t span.on{visibility:visible}
-#intro .t span.sp{display:inline-block;width:.27em}
+#intro .t span.sp{width:.27em}
 #intro .t i{display:inline-block;width:0;height:0;vertical-align:baseline}
-html.intro{overflow:hidden}
-html.intro main,html.intro main *,html.intro body::before,html.intro body::after{animation-play-state:paused!important}
+html.introOn{overflow:hidden}
+html.introOn main,html.introOn main *,html.introOn body::before,html.introOn body::after{animation-play-state:paused!important}
+/* durante il volo il titolo vero è già al suo posto ma invisibile: le lettere dell'intro ci atterrano sopra */
+html.introMorph .hero h1{visibility:hidden}
+html.introMorph .hero h1 .w span{animation:none!important}
 </style>
-<div id="intro" aria-hidden="true"><div class="t"></div></div>
+<div id="intro" aria-hidden="true"><div class="bg"></div><div class="t"></div></div>
 <script>
 (() => {
   const el = document.getElementById('intro'); if (!el) return;
@@ -269,16 +275,21 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
   let ref = null; try { ref = document.referrer && new URL(document.referrer); } catch (e) {}
   // non la ripeto quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
   if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin)) { el.remove(); return; }
-  const root = document.documentElement; root.classList.add('intro');
-  const box = el.querySelector('.t');
+  const root = document.documentElement; root.classList.add('introOn');
+  const box = el.querySelector('.t'), bg = el.querySelector('.bg');
   const chars = [...'Sergio Masi.'].map(ch => { const s = document.createElement('span'); if (ch === ' ') s.className = 'sp'; else s.textContent = ch; box.appendChild(s); return s; });
   const probe = document.createElement('i'); box.appendChild(probe); // segna la linea di base del testo
-  const dot = chars[chars.length - 1];
+  const dot = chars[chars.length - 1], letters = chars.filter(c => c !== dot && c.className !== 'sp');
+  const heroWords = () => [...document.querySelectorAll('.hero h1 .w > span')]; // il sito sta sotto questo script: lo cerco quando serve
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let finished = false, zooming = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
+  function settleTitle() { // il titolo vero resta fermo dov'è (senza rifare la sua entrata) e torna visibile
+    if (root.classList.contains('introMorph')) heroWords().forEach(w => { w.style.animation = 'none'; });
+    root.classList.remove('introOn', 'introMorph');
+  }
   function finish() { // uscita semplice (tocco per saltare, movimento ridotto, imprevisti)
     if (finished) return; finished = true; timers.forEach(clearTimeout);
-    root.classList.remove('intro');
+    settleTitle();
     el.classList.add('out'); setTimeout(() => el.remove(), 800);
   }
   // dove sta esattamente il pallino del punto sullo schermo (centro e raggio dell'inchiostro, non della lettera)
@@ -291,28 +302,57 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
     if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; } // misure non disponibili: stima
     return { cx: r.left + (x0 + x1) / 2 * k, cy: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
   }
-  const tx = 0, ty = 0;
-  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
+  // posizione, linea di base, dimensione e colore di ogni lettera del titolo della home
+  function heroTargets() {
+    const words = heroWords(); if (words.length < 2) return null;
+    root.classList.add('introMorph'); // titolo nella sua posizione finale (senza animazione d'entrata), ancora invisibile
+    const out = [];
+    for (const w of words) {
+      const tn = w.firstChild; if (!tn || tn.nodeType !== 3) return null;
+      const pr = document.createElement('i'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      w.appendChild(pr); const base = pr.getBoundingClientRect().top; pr.remove();
+      const cs = getComputedStyle(w), fs = parseFloat(cs.fontSize), rg = document.createRange();
+      for (let i = 0; i < tn.length; i++) {
+        if (!tn.data[i].trim()) continue;
+        rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+        out.push({ left: rg.getBoundingClientRect().left, base, fs, color: cs.color });
+      }
+    }
+    const H = innerHeight;
+    if (out.length !== letters.length || out.some(o => o.base < 0 || o.base > H + 40)) return null; // titolo fuori schermo
+    return out;
+  }
+  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo,
+  // mentre le lettere volano a posarsi sul titolo della home
   function zoom() {
     if (finished) return; zooming = true;
     const g = dotGeom(), W = innerWidth, H = innerHeight;
     if (!(g.r > 1)) return finish();
+    const ifs = parseFloat(getComputedStyle(box).fontSize), ib = probe.getBoundingClientRect().top;
+    const from = letters.map(c => c.getBoundingClientRect());
+    const tg = heroTargets();
+    root.classList.remove('introOn'); // il sito comincia a muoversi mentre si apre
+    let flyEnd = 0;
+    letters.forEach((c, i) => {
+      if (!tg) { c.style.transitionDelay = '120ms'; c.style.opacity = '0'; return; }
+      const t = tg[i], r = from[i], k = t.fs / ifs, d = 160 + i * 38;
+      c.style.transitionDelay = `${d}ms, ${d}ms, 0ms`;
+      c.style.transform = `translate(${t.left - r.left}px,${t.base - r.top - k * (ib - r.top)}px) scale(${k})`;
+      c.style.color = t.color;
+      flyEnd = Math.max(flyEnd, d + 1450);
+    });
     const far = Math.hypot(Math.max(g.cx, W - g.cx), Math.max(g.cy, H - g.cy)) + 2;
-    const lnEnd = Math.log(far / g.r), b = box.getBoundingClientRect();
-    box.style.transformOrigin = `${g.cx - b.left}px ${g.cy - b.top}px`;
-    root.classList.remove('intro'); // il sito comincia a muoversi mentre si apre
-    const D = 1500, t0 = performance.now();
+    const lnEnd = Math.log(far / g.r), D = 1500, t0 = performance.now(), END = Math.max(D, flyEnd) + 60;
     const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    const mask = v => { el.style.webkitMaskImage = v; el.style.maskImage = v; };
+    const mask = v => { bg.style.webkitMaskImage = v; bg.style.maskImage = v; };
     (function frame(now) {
       if (finished) return;
-      const p = Math.min(1, Math.max(0, (now - t0) / D)), s = Math.exp(lnEnd * io(p)), R = g.r * s;
-      box.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
-      box.style.opacity = String(Math.max(0, 1 - p / .55)); // le lettere scivolano via sfumando
+      const t = now - t0, p = Math.min(1, Math.max(0, t / D)), R = g.r * Math.exp(lnEnd * io(p));
       dot.style.opacity = String(Math.max(0, 1 - p / .22)); // il pallino bianco si apre sul sito
-      mask(`radial-gradient(circle at ${g.cx}px ${g.cy}px, transparent ${R}px, #000 ${R + 1.2}px)`);
-      if (p < 1) requestAnimationFrame(frame);
-      else { finished = true; timers.forEach(clearTimeout); el.remove(); }
+      if (p < 1) mask(`radial-gradient(circle at ${g.cx}px ${g.cy}px, transparent ${R}px, #000 ${R + 1.2}px)`);
+      else bg.style.display = 'none';
+      if (t < END) requestAnimationFrame(frame);
+      else { finished = true; timers.forEach(clearTimeout); settleTitle(); el.remove(); } // cambio invisibile: il titolo vero è identico
     })(t0);
   }
   function type() {
