@@ -311,15 +311,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
   <div class="wall" aria-hidden="true"></div>
   <div class="shade" aria-hidden="true"></div>
   <div class="center">
-    <div class="above"><div class="eyebrow fade">Mostra antologica · Le opere del nonno</div></div>
     <h1 aria-label="Sergio Masi">Sergio Masi<span class="dot">.</span></h1>
-    <div class="below">
-      <p class="fade d2">Centotredici quadri, otto sale e un museo da attraversare a piedi, come se ci foste dentro.</p>
-      <div class="cta fade d3">
-        <a class="btn primary go-museo" href="museo.html"><span class="lbl">Entra nel museo</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="btn ghost down" href="#catalogo"><span class="lbl">Sfoglia le opere</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></a>
-      </div>
-    </div>
   </div>
   <div class="scrollcue" aria-hidden="true"></div>
 </header>
@@ -341,7 +333,8 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     for (let c = 0; c < n; c++) {
       const col = document.createElement('div'); col.className = 'col' + (c % 2 ? ' dn' : '');
       const dur = 95 + Math.random() * 50; col.style.setProperty('--d', dur + 's'); col.style.setProperty('--dl', -Math.random() * dur + 's');
-      const pick = []; for (let i = 0; i < 6; i++) pick.push(ids[k++ % ids.length]);
+      const pick = [], need = Math.max(W, innerHeight) * 1.5 * 1.15; // altezza della parete, con margine
+      for (let h = 0; h < need || pick.length < 4;) { const id = ids[k++ % ids.length]; pick.push(id); h += cw * d.meta[id][1] / d.meta[id][0] + g; }
       for (let s = 0; s < 2; s++) {
         const set = document.createElement('div'); set.className = 'set';
         for (const id of pick) {
