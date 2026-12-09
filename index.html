@@ -286,7 +286,13 @@ html.introOn #brush{opacity:0}
 .stroke{visibility:hidden}
 main>.wrap{z-index:1}
 #brush{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;overflow:visible;transition:opacity 1.2s ease}
-#brush path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#brush .rib{fill:url(#brushG)}
+#brush .st{fill:none;stroke-width:1.4px;stroke-linecap:round;stroke-linejoin:round}
+#brush .dk{stroke:rgba(0,0,0,.2)}
+#brush .lt{stroke:rgba(255,255,255,.28)}
+/* niente barra di scorrimento: il sito scorre lo stesso, ma la pagina non si sposta quando compare */
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 html.measure .rise{animation:none!important}
 </style>
 <main>
@@ -419,82 +425,177 @@ html.measure .rise{animation:none!important}
 </div>
 </main>
 <script>
-/* una sola pennellata parte dal punto di "Sergio Masi." e, mentre si scorre, scende nello sfondo,
-   sottolinea ogni titolo e prosegue fino in fondo alla pagina */
+/* una sola pennellata nasce dal punto di "Sergio Masi." e, mentre si scorre, scende nello sfondo,
+   passa sotto ogni titolo sottolineandolo e prosegue fino in fondo alla pagina.
+   Non è una linea di spessore fisso: è una striscia disegnata punto per punto, che si allarga e si
+   stringe, con i bordi irregolari e le righe delle setole, come una pennellata vera. */
 (() => {
   const main = document.querySelector('main'), root = document.documentElement, NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg'); svg.id = 'brush'; svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = '<defs><linearGradient id="brushG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient></defs>' +
-    // tratto principale + setole più sottili e sfalsate: il bordo irregolare del pennello
-    '<g stroke="url(#brushG)"><path stroke-width="11" opacity=".82"/><path stroke-width="4" opacity=".5" transform="translate(2.5 3.5)"/>' +
-    '<path stroke-width="2.5" opacity=".55" transform="translate(-2 -3.5)"/><path stroke-width="1.5" opacity=".7" transform="translate(4 -1.5)"/></g>';
+    '<g class="done"></g><g class="live"><path class="rib"/><path class="st dk"/><path class="st lt"/></g>';
   main.appendChild(svg);
-  const paths = [...svg.querySelectorAll('path')], grad = svg.querySelector('#brushG');
-  let ys0 = 0, total = 0, ys = [], step = 16, cur = 0, goal = 0, top = 0, raf = 0;
+  const grad = svg.querySelector('#brushG'), gDone = svg.querySelector('.done'), live = svg.querySelectorAll('.live path');
+  const STEP = 3, CH = 50, R = Math.random;
+  const ph = Array.from({ length: 12 }, () => [R() * 6.28, R() * 6.28, R() * 6.28]);
+  const nz = (s, p) => Math.sin(s * .011 + p[0]) * .5 + Math.sin(s * .027 + p[1]) * .3 + Math.sin(s * .067 + p[2]) * .2;
+  const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0;
+
+  // curva morbida che passa esattamente per i punti dati (Catmull-Rom centripeta: niente anse o riccioli)
+  function spline(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const d = (a, b) => Math.max(1e-3, Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)));
+      const t0 = 0, t1 = t0 + d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3);
+      const L = (a, b, ta, tb, t) => ({ x: (tb - t) / (tb - ta) * a.x + (t - ta) / (tb - ta) * b.x, y: (tb - t) / (tb - ta) * a.y + (t - ta) / (tb - ta) * b.y });
+      const n = Math.max(8, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2));
+      for (let k = 0; k < n; k++) {
+        const t = t1 + (t2 - t1) * k / n;
+        const A1 = L(p0, p1, t0, t1, t), A2 = L(p1, p2, t1, t2, t), A3 = L(p2, p3, t2, t3, t);
+        const B1 = L(A1, A2, t0, t2, t), B2 = L(A2, A3, t1, t3, t);
+        out.push(L(B1, B2, t1, t2, t));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  // stessi punti a distanza costante lungo la curva
+  function resample(pts) {
+    const out = [{ x: pts[0].x, y: pts[0].y }]; let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      let a = pts[i - 1]; const b = pts[i]; let seg = Math.hypot(b.x - a.x, b.y - a.y);
+      while (acc + seg >= STEP) {
+        const t = (STEP - acc) / seg; a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        out.push(a); seg = Math.hypot(b.x - a.x, b.y - a.y); acc = 0;
+      }
+      acc += seg;
+    }
+    return out;
+  }
+  // centro e raggio esatti del pallino del punto (l'inchiostro, non la casella della lettera)
+  function dotGeom(dot) {
+    const k = parseFloat(getComputedStyle(dot).fontSize) / 100, cv = document.createElement('canvas').getContext('2d');
+    cv.font = '800 100px "DM Sans", system-ui, sans-serif';
+    const m = cv.measureText('.'), pr = document.createElement('i');
+    pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; dot.after(pr);
+    const base = pr.getBoundingClientRect().top; pr.remove();
+    let x0 = -m.actualBoundingBoxLeft, x1 = m.actualBoundingBoxRight, up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent;
+    if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; }
+    const r = dot.getBoundingClientRect();
+    return { x: r.left + (x0 + x1) / 2 * k, y: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
+  }
 
   function build() {
+    const dot = document.querySelector('.hero h1 .dot'); if (!dot) return;
     root.classList.add('measure'); // misure senza le animazioni di comparsa
     const mr = main.getBoundingClientRect(), X = x => x - mr.left, Y = y => y - mr.top;
     const W = main.clientWidth, H = main.scrollHeight, cs = getComputedStyle(root);
-    const dot = document.querySelector('.hero h1 .dot'); if (!dot) { root.classList.remove('measure'); return; }
-    const dr = dot.getBoundingClientRect(), fs = parseFloat(getComputedStyle(dot).fontSize);
-    const start = { x: X(dr.left + dr.width * .45), y: Y(dr.bottom - fs * .3) };
-    // dove sottolineare: sotto ogni titolo delle sezioni
+    const g = dotGeom(dot), start = { x: X(g.x), y: Y(g.y) };
+    W0 = Math.max(9, Math.min(17, W * .012));
+    // sotto ogni titolo: dall'inizio alla fine dell'ultima riga, appena sotto le lettere
     const marks = [...main.querySelectorAll('.wrap h2')].map(h => {
-      const s = h.nextElementSibling && h.nextElementSibling.classList.contains('stroke') ? h.nextElementSibling : null;
-      if (s) { const r = s.getBoundingClientRect(); return { x0: X(r.left), x1: X(r.right), y: Y(r.top + r.height * .55) }; }
-      const rg = document.createRange(); rg.selectNodeContents(h); const rs = rg.getClientRects(), r = rs[rs.length - 1];
-      return { x0: X(r.left), x1: X(Math.max(r.right, r.left + 160)), y: Y(r.bottom + 10) };
-    }).filter(m => m.y > start.y + 40);
+      const rg = document.createRange(); rg.selectNodeContents(h);
+      const rs = [...rg.getClientRects()].filter(r => r.width > 2), r = rs[rs.length - 1];
+      const fs = parseFloat(getComputedStyle(h).fontSize);
+      return { x0: X(r.left) - fs * .08, x1: X(r.right) + fs * .12, y: Y(r.bottom) + fs * .06 };
+    }).filter(m => m.y > start.y + 80);
     root.classList.remove('measure');
     const footer = document.querySelector('footer');
-    const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 30;
-    const side = i => i % 2 ? Math.max(18, W * .035) : W - Math.max(18, W * .035);
-    let d = `M${start.x} ${start.y}`, p = start;
-    const link = (q, i) => { // scende lungo un margine e rientra verso il punto successivo
-      const s = side(i), dy = q.y - p.y;
-      d += ` C${p.x + (s > p.x ? 1 : -1) * Math.min(160, dy * .2)} ${p.y + dy * .08} ${s} ${p.y + dy * .16} ${s} ${p.y + dy * .48}` +
-           ` C${s} ${p.y + dy * .8} ${q.x - 140} ${q.y - Math.min(90, dy * .12)} ${q.x} ${q.y}`;
-      p = q;
-    };
-    marks.forEach((m, i) => {
-      link({ x: m.x0, y: m.y }, i);
-      const w = m.x1 - m.x0; // sottolineatura ondulata, con un piccolo ritorno da pennellata
-      d += ` C${m.x0 + w * .3} ${m.y - 7} ${m.x0 + w * .62} ${m.y + 8} ${m.x1} ${m.y - 2}`;
-      p = { x: m.x1, y: m.y - 2 };
-    });
-    link({ x: W * .5, y: endY }, marks.length);
+    const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 40;
+    // percorso: scende lungo un margine, entra in orizzontale sotto il titolo, lo sottolinea tutto
+    // ed esce dalla parte opposta, poi scende lungo l'altro margine (lati alterni, niente tornanti)
+    const mg = W < 600 ? 7 : Math.max(16, W * .04), pts = [start, { x: start.x + g.r * 2, y: start.y + g.r * 3.2 }];
+    let fromRight = start.x > W / 2, prev = { x: start.x, y: start.y + g.r * 3.2 };
+    for (const m of marks) {
+      const sx = fromRight ? W - mg : mg, dy = m.y - prev.y;
+      const a = fromRight ? m.x1 : m.x0, b = fromRight ? m.x0 : m.x1, dir = fromRight ? -1 : 1;
+      pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: m.y - Math.min(160, dy * .3) });
+      pts.push({ x: a - dir * Math.min(90, Math.abs(sx - a) * .5), y: m.y - 4 }, { x: a, y: m.y }, { x: (a + b) / 2, y: m.y + 2 }, { x: b, y: m.y - 1 });
+      pts.push({ x: b + dir * 60, y: m.y + 20 });
+      prev = { x: b, y: m.y }; fromRight = !fromRight;
+    }
+    const sx = fromRight ? W - mg : mg, dy = endY - prev.y;
+    pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: prev.y + dy * .7 }, { x: W * .5, y: endY });
+    P = resample(spline(pts)); N = P.length;
+    // quanto è sottolineatura (tratto più largo e pieno) e quanto è percorso
+    const u = P.map(p => marks.some(m => Math.abs(p.y - m.y) < 9 && p.x > m.x0 - 6 && p.x < m.x1 + 6) ? 1 : 0);
+    const us = u.map((_, i) => { let a = 0, c = 0; for (let j = i - 14; j <= i + 14; j++) if (j >= 0 && j < N) { a += u[j]; c++; } return a / c; });
+    for (let i = 0; i < N; i++) {
+      const a = P[Math.max(0, i - 2)], b = P[Math.min(N - 1, i + 2)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const p = P[i], sl = i * STEP; p.nx = -(b.y - a.y) / l; p.ny = (b.x - a.x) / l;
+      let w = W0 * (1 + .3 * nz(sl, ph[0])) * (1 + 1 * us[i]);
+      w = g.r * 2 + (w - g.r * 2) * smooth(sl / 110);                 // nasce largo quanto il punto
+      w *= .25 + .75 * smooth((N - 1 - i) * STEP / 160);                // e alla fine si assottiglia
+      p.w = w; p.eL = (nz(sl * 6, ph[1]) * .7 + (R() - .5) * .5) * W0 * .09; p.eR = (nz(sl * 6, ph[2]) * .7 + (R() - .5) * .5) * W0 * .09;
+    }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
-    paths.forEach(el => el.setAttribute('d', d));
-    // colori della tavolozza: oro dal punto, poi un colore per ogni titolo
     const cols = ['#f2cc7c', cs.getPropertyValue('--vermilion'), cs.getPropertyValue('--cobalt'), cs.getPropertyValue('--leaf'), cs.getPropertyValue('--gold')].map(c => c.trim());
-    const stops = [start.y, ...marks.map(m => m.y)];
     grad.setAttribute('y2', H);
-    grad.innerHTML = stops.map((y, i) => `<stop offset="${(y / H).toFixed(4)}" stop-color="${cols[Math.min(i, cols.length - 1)]}"/>`).join('');
-    total = paths[0].getTotalLength();
-    paths.forEach(el => { el.style.strokeDasharray = total + ' ' + (total + 50); });
-    // per ogni tratto di lunghezza, quanto è già sceso (per legarlo allo scorrimento)
-    ys = []; let my = -1e9;
-    for (let L = 0; L <= total; L += step) { my = Math.max(my, paths[0].getPointAtLength(L).y); ys.push(my); }
-    top = mr.top + scrollY; ys0 = start.y;
-    update(true);
+    grad.innerHTML = [start.y, ...marks.map(m => m.y)].map((y, i) => `<stop offset="${(y / H).toFixed(4)}" stop-color="${cols[Math.min(i, cols.length - 1)]}"/>`).join('');
+    ymax = []; let my = -1e9; for (const p of P) { my = Math.max(my, p.y); ymax.push(my); }
+    ys0 = start.y; top = mr.top + scrollY;
+    gDone.textContent = ''; doneN = 0; shown = -1; cur = Math.min(cur, N - 1);
+    update(); render(true);
+  }
+
+  const f = v => v.toFixed(1);
+  function ribbon(a, b, tip) { // la striscia di colore, con la punta che si assottiglia mentre avanza
+    if (b - a < 1) return '';
+    let L = '', Rr = '';
+    for (let i = a; i <= b; i++) {
+      const p = P[i]; let w = p.w / 2; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
+      L += (i === a ? 'M' : 'L') + f(p.x + p.nx * (w + p.eL)) + ' ' + f(p.y + p.ny * (w + p.eL));
+      Rr = 'L' + f(p.x - p.nx * (w + p.eR)) + ' ' + f(p.y - p.ny * (w + p.eR)) + Rr;
+    }
+    return L + Rr + 'Z';
+  }
+  // righe delle setole: sottili, interrotte, più scure o più chiare del colore
+  const LANES = [[-.34, 3, 'dk'], [-.08, 4, 'lt'], [.12, 5, 'dk'], [.3, 6, 'lt'], [.4, 7, 'dk'], [-.22, 8, 'lt']];
+  function bristles(a, b, kind, tip) {
+    let d = '';
+    for (const [o, pi, kd] of LANES) {
+      if (kd !== kind) continue;
+      let on = false;
+      for (let i = a; i <= b; i++) {
+        const p = P[i], vis = nz(i * STEP * 2.3, ph[pi]) > -.05; let w = p.w; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
+        if (vis) { d += (on ? 'L' : 'M') + f(p.x + p.nx * o * w) + ' ' + f(p.y + p.ny * o * w); on = true; } else on = false;
+      }
+    }
+    return d;
+  }
+  function chunk(c) {
+    const a = c * CH, b = Math.min(N - 1, (c + 1) * CH + 1), gg = document.createElementNS(NS, 'g');
+    gg.innerHTML = `<path class="rib" d="${ribbon(a, b)}"/><path class="st dk" d="${bristles(a, b, 'dk')}"/><path class="st lt" d="${bristles(a, b, 'lt')}"/>`;
+    return gg;
+  }
+  function render(force) {
+    const idx = Math.round(cur); if (idx === shown && !force) return; shown = idx;
+    const k = Math.max(0, Math.floor(idx / CH) - 1); // pezzi già finiti (fissi) e pezzo che si sta disegnando
+    while (doneN < k) gDone.appendChild(chunk(doneN++));
+    while (doneN > k) { gDone.lastChild && gDone.lastChild.remove(); doneN--; }
+    const a = k * CH, b = idx;
+    live[0].setAttribute('d', b > a + 1 ? ribbon(a, b, true) : '');
+    live[1].setAttribute('d', b > a + 1 ? bristles(a, b, 'dk', true) : '');
+    live[2].setAttribute('d', b > a + 1 ? bristles(a, b, 'lt', true) : '');
   }
   function target() {
-    const left = root.scrollHeight - (scrollY + innerHeight), tail = Math.max(0, innerHeight * .36 - left); // in fondo alla pagina arriva fino alla fine
-    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + scrollY * 1.15); // finché non si scorre, la pennellata resta nel punto
-    if (left < 2) return total;
-    let lo = 0, hi = ys.length - 1;
-    if (!ys.length) return 0;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < y) lo = m + 1; else hi = m; }
-    return Math.min(total, lo * step);
+    if (!N) return 0;
+    const left = root.scrollHeight - (scrollY + innerHeight);
+    if (left < 2) return N - 1;
+    const tail = Math.max(0, innerHeight * .36 - left);
+    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + scrollY * 1.15); // finché non si scorre, resta nel punto
+    let lo = 0, hi = N - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ymax[m] < y) lo = m + 1; else hi = m; }
+    return lo;
   }
-  function draw() { paths.forEach(el => { el.style.strokeDashoffset = String(total - cur); }); }
   function tick() {
-    raf = 0; cur += (goal - cur) * .14;
-    if (Math.abs(goal - cur) < .5) cur = goal; else raf = requestAnimationFrame(tick);
-    draw();
+    raf = 0; cur += (goal - cur) * .09;
+    if (Math.abs(goal - cur) < .4) cur = goal; else raf = requestAnimationFrame(tick);
+    render();
   }
-  function update(now) { goal = target(); if (now === true && cur > goal) cur = goal; if (!raf) raf = requestAnimationFrame(tick); }
+  function update() { goal = target(); if (!raf) raf = requestAnimationFrame(tick); }
   addEventListener('scroll', update, { passive: true });
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(build, 150); };
   new ResizeObserver(later).observe(main);
