@@ -1258,7 +1258,7 @@ function clickAt(x, y) {
 }
 function doEnter() {
   if (startEl.classList.contains('hide')) return;
-  startEl.classList.add('hide'); dispatchEvent(new Event('museoenter'));
+  startEl.classList.add('hide'); document.body.classList.add('inmuseo'); dispatchEvent(new Event('museoenter'));
   try {
   if (!started) {
     started = true; stage('visita'); setTimeout(() => store.set('museo-crash', null), 20000); player.pos.set(0, 0, 5.5); player.yaw = 0; player.pitch = 0;
@@ -1731,6 +1731,6 @@ setInterval(() => { if (started && whiteOn) try { ringHi(); } catch (e) {} }, 70
 document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
 if (store.get('museo-white') === '1') { const w = () => { if (started) setWhite(true); else setTimeout(w, 300); }; w(); }
 
-window.DBG = { REFL, bloom, setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
+window.DBG = { REFL, bloom, setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); document.body.classList.add('inmuseo'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 tick();
