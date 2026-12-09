@@ -40,12 +40,12 @@
   h1 span:nth-child(2){animation-delay:.12s;color:var(--gold);font-style:italic}
   h1 span:nth-child(3){animation-delay:.24s}
   @keyframes rise{to{opacity:1;transform:none}}
-  /* la frase d'ingresso: compare parola per parola, sempre più veloce */
-  h1.immersi{font-size:clamp(30px,5.4vw,66px);line-height:1.05;max-width:min(13.5em,92vw);text-wrap:balance}
-  h1.immersi span{animation:none;opacity:0;transform:translateY(.35em);transition:opacity .6s ease,transform .8s var(--ease)}
-  h1.immersi span:nth-child(n){color:inherit;font-style:normal}
-  h1.immersi span.on{opacity:1;transform:none}
-  h1.immersi span.gold{color:var(--gold);font-style:italic}
+  /* ingresso: parole della sua pittura, una dopo l'altra e sempre più veloci, fino al suo nome */
+  h1.immersi{font-size:clamp(40px,8.4vw,98px);line-height:1.1;height:1.15em;white-space:nowrap}
+  h1.immersi .w{animation:none;opacity:1;transform:none;color:inherit;font-style:normal}
+  h1.immersi .w.pop{animation:pop var(--t,.5s) var(--ease) both}
+  h1.immersi .w.name{color:var(--gold);font-style:italic;animation:pop 1.1s var(--ease) both}
+  @keyframes pop{from{opacity:0;transform:translateY(.22em) scale(.97)}to{opacity:1;transform:none}}
   /* l'opera in primo piano: cambia ogni pochi secondi, con il suo titolo */
   .feat{margin:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:rise 1.2s .35s var(--ease) forwards}
   .feat .pic{position:relative;width:min(300px,62vw,34vh);aspect-ratio:1;display:grid;place-items:center}
@@ -189,7 +189,7 @@
   <a class="back pill glass" href="index.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>Torna al sito</a>
   <div class="stage">
     <div class="kicker">Mostra antologica · Museo 3D</div>
-    <h1 class="immersi" aria-label="Immergiti nel mondo pieno di colori di Sergio Masi">Immergiti nel mondo pieno di colori di Sergio Masi.</h1>
+    <h1 class="immersi" aria-label="Sergio Masi"><span class="w" aria-hidden="true">&nbsp;</span></h1>
     <figure class="feat" id="feat"><div class="pic"></div><figcaption><em id="featT">&nbsp;</em><small id="featM">&nbsp;</small></figcaption></figure>
     <div class="progress">
       <div class="bar"><b id="bar"></b></div>
@@ -219,14 +219,21 @@
 <div id="load" hidden></div>
 
 <script>
-// frase d'ingresso, parola per parola: la prima si fa aspettare, poi accelerano
+// ingresso: parole della sua pittura, sempre più veloci, poi il suo nome resta
 (function () {
-  const h = document.querySelector('h1.immersi'); if (!h) return;
-  const words = h.textContent.trim().split(/\s+/); h.textContent = '';
-  const spans = words.map((w, i) => { const s = document.createElement('span'); s.textContent = w; s.setAttribute('aria-hidden', 'true'); if (i >= words.length - 2) s.className = 'gold'; h.append(s, i < words.length - 1 ? ' ' : ''); return s; });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spans.forEach(s => s.classList.add('on')); return; }
-  let t = 300, gap = 540;
-  spans.forEach(s => { setTimeout(() => s.classList.add('on'), t); t += gap; gap = Math.max(70, gap * .74); });
+  const w = document.querySelector('h1.immersi .w'); if (!w) return;
+  const words = ['Pittura', 'Disegno', 'Pensiero', 'Materia', 'Colore', 'Gesto', 'Segno', 'Luce', 'Ritmo', 'Gioco', 'Memoria', 'Tela', 'Sogno'];
+  const cols = ['#ff7a5c', '#7d9cff', '#f3efe6', '#e3c27a', '#6fd08f', '#f28dbd'];
+  const name = () => { w.className = 'w name'; w.style.color = ''; w.textContent = 'Sergio Masi.'; };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return name();
+  let i = 0, gap = 560;
+  const step = () => {
+    if (i === words.length) return name();
+    w.className = 'w'; void w.offsetWidth; // riparte l'animazione
+    w.textContent = words[i]; w.style.color = cols[i % cols.length]; w.style.setProperty('--t', Math.min(.5, gap / 1000 * .9).toFixed(2) + 's'); w.className = 'w pop';
+    i++; setTimeout(step, gap); gap = Math.max(65, gap * .78);
+  };
+  setTimeout(step, 250);
 })();
 // ingresso: pareti di quadri che scorrono e un'opera in primo piano con il suo titolo, mentre il museo si carica
 (function () {
