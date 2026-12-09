@@ -38,28 +38,40 @@ h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;l
 main{position:relative;z-index:1}
 
 
-/* ---------- ingresso ---------- */
-.hero{position:relative;color:#fff;background:#0e0f0d;overflow:hidden;
-  animation:reveal 1.6s var(--ease) both;}
-@keyframes reveal{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
-.hero img{display:block;width:100%;height:min(86vh,820px);object-fit:cover;transform-origin:60% 40%;
-  animation:kenburns 22s ease-in-out infinite alternate}
-@keyframes kenburns{from{transform:scale(1.04)}to{transform:scale(1.14) translate(-1.5%,1%)}}
-@supports (animation-timeline: scroll()){
-  .hero img{animation:kenburns 22s ease-in-out infinite alternate, heroPar linear both;animation-timeline:auto,scroll(root);animation-range:normal,0 90vh}
-  @keyframes heroPar{to{translate:0 18vh;filter:brightness(.55) saturate(.8)}}
-}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(8,9,8,.85))}
-.hero .wrap{position:absolute;left:0;right:0;bottom:0;z-index:1;padding-block:0 clamp(30px,6vw,70px)}
-.hero .eyebrow{color:rgba(255,255,255,.8)}
-.hero h1{font-size:clamp(54px,10.5vw,140px);margin:.12em 0 .14em;letter-spacing:-.012em}
-.hero h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em}
-.hero h1 .w span{display:inline-block;animation:wordUp 1.3s var(--ease) both}
-.hero h1 .w:nth-child(1) span{animation-delay:.55s}.hero h1 .w:nth-child(2) span{animation-delay:.7s;color:#f2cc7c;font-style:italic}.hero h1 .w:nth-child(3) span{animation-delay:.85s}
-@keyframes wordUp{from{transform:translateY(105%) rotate(4deg)}to{transform:none}}
-.hero .fade{animation:fadeUp 1.2s 1.1s var(--ease) both}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.hero p{max-width:560px;margin:0 0 28px;font-size:19.5px;color:rgba(255,255,255,.9)}
+/* ---------- ingresso: buio, il nome al centro e le opere che si accendono intorno ---------- */
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;background:#000;color:#f4f1ea;overflow:hidden;display:grid;place-items:center}
+/* parete di quadri inclinata che scorre piano, colonne in direzioni alterne */
+.hero .wall{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;display:flex;justify-content:center;gap:var(--g,22px);transform:rotate(-9deg);pointer-events:none}
+.hero .col{flex:0 0 var(--cw,170px);animation:colUp var(--d,110s) linear infinite;animation-delay:var(--dl,0s);will-change:transform}
+.hero .col.dn{animation-direction:reverse}
+.hero .set{display:flex;flex-direction:column;gap:var(--g,22px);padding-bottom:var(--g,22px)}
+@keyframes colUp{to{transform:translateY(-50%)}}
+.hero .set img{display:block;width:100%;height:auto;opacity:0;transform:scale(.96);box-shadow:0 14px 34px rgba(0,0,0,.7);
+  transition:opacity 1.8s ease,transform 2.6s var(--ease)}
+.hero.lit .set img.ok{opacity:.62;transform:none}
+/* buio al centro per il nome, bordi sfumati in alto e in basso */
+.hero .shade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 62% 50% at 50% 52%,rgba(0,0,0,.96) 0%,rgba(0,0,0,.9) 46%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.18) 100%),
+             linear-gradient(180deg,#000 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,#000 100%)}
+.hero .center{position:relative;z-index:2;text-align:center}
+.hero h1{font:800 clamp(46px,11vw,150px)/1 var(--display);letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;margin:0;padding:0 .3em;text-wrap:nowrap}
+.hero h1.typing .ch{visibility:hidden}
+.hero h1.typing .ch.on{visibility:visible}
+.hero h1 .dot{transition:color 1.4s ease .2s}
+.hero.lit h1 .dot{color:#f2cc7c}
+.hero .above{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;margin-bottom:clamp(14px,2.2vw,26px)}
+.hero .above.eyebrow{color:rgba(244,241,234,.72)}
+.hero .below{position:absolute;left:50%;top:100%;width:min(560px,88vw);margin:clamp(20px,3vw,36px) 0 0 calc(min(560px,88vw) / -2)}
+.hero .below p{margin:0 0 26px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(244,241,234,.84)}
+.hero .cta{justify-content:center}
+.hero .btn.ghost{border-color:rgba(255,255,255,.5);color:#fff}
+.hero .fade{opacity:0;translate:0 14px;transition:opacity 1.2s ease .5s,translate 1.4s var(--ease) .5s}
+.hero.lit .fade{opacity:1;translate:0 0}
+.hero.lit .fade.d2{transition-delay:.75s}
+.hero.lit .fade.d3{transition-delay:.95s}
+.hero .scrollcue{left:50%;right:auto;opacity:0;transition:opacity 1s 1.4s}
+.hero.lit .scrollcue{opacity:1}
+@media (max-height:620px){.hero .below p{display:none}}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .btn{position:relative;display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--body);padding:17px 26px;border-radius:2px;text-decoration:none;border:1px solid transparent;overflow:hidden;
   transition:transform .4s var(--ease),background .3s,color .3s,border-color .3s}
@@ -244,149 +256,125 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
 .eyebrow,.room .n{font-weight:700}
 .work small,#lb .bar span{letter-spacing:0}
 #veil span{font-weight:800;letter-spacing:-.03em}
-</style>
 
-
-<!-- intro: a ogni apertura (o refresh) schermo nero, "Sergio Masi." battuto a macchina;
-     poi il punto si apre sul sito e le lettere volano a diventare il titolo della home -->
-<style>
-#intro{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;cursor:default;overflow:hidden;
-  transition:opacity .7s cubic-bezier(.65,0,.35,1),visibility 0s .7s;-webkit-tap-highlight-color:transparent}
-#intro.out{opacity:0;visibility:hidden;pointer-events:none}
-#intro .bg{position:absolute;inset:0;background:#000}
-#intro .t{position:relative;font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;padding:0 .3em}
-/* le lettere occupano già il loro posto (la scritta non si sposta mentre viene battuta) e compaiono di colpo */
-#intro .t span{display:inline-block;visibility:hidden;transform-origin:0 0;
-  transition:transform 1.45s cubic-bezier(.72,0,.18,1),color 1.2s ease .2s,opacity .6s ease}
-#intro .t span.on{visibility:visible}
-#intro .t span.sp{width:.27em}
-#intro .t i{display:inline-block;width:0;height:0;vertical-align:baseline}
+/* ---------- intro: finché il nome si scrive, la pagina è ferma ---------- */
 html.introOn{overflow:hidden}
-html.introOn main,html.introOn main *,html.introOn body::before,html.introOn body::after{animation-play-state:paused!important}
-/* durante il volo il titolo vero è già al suo posto ma invisibile: le lettere dell'intro ci atterrano sopra */
-html.introMorph .hero h1{visibility:hidden}
-html.introMorph .hero h1 .w span{animation:none!important}
+html.introOn main *,html.introOn body::before,html.introOn body::after{animation-play-state:paused!important}
+html.introOn #brush{opacity:0}
+
+/* ---------- pulsanti: etichetta in maiuscoletto + cerchio con la freccia ---------- */
+.btn{gap:16px;padding:4px 0;background:none!important;border:0!important;border-radius:0;font:700 12.5px/1 var(--body);letter-spacing:.17em;text-transform:uppercase;color:inherit;overflow:visible}
+.btn::before{display:none}
+.btn,.btn.primary,.btn.ghost,.btn:hover{box-shadow:none!important}
+.btn:hover{transform:none}
+.btn .lbl{position:relative;padding-block:6px}
+.btn .lbl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;opacity:.6;transform:scaleX(0);transform-origin:left;transition:transform .55s var(--ease)}
+.btn:hover .lbl::after,.btn:focus-visible .lbl::after{transform:scaleX(1)}
+.btn .arr{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid rgba(242,204,124,.65);color:#f2cc7c;
+  transition:transform .5s var(--ease),background .35s,color .35s,box-shadow .35s}
+.btn .arr svg{width:20px;height:20px}
+.btn.primary{color:#f4f1ea}
+.btn.primary .arr{background:#f2cc7c;border-color:#f2cc7c;color:#1b1407}
+.btn:hover .arr{transform:translateX(5px);box-shadow:0 0 0 6px rgba(242,204,124,.14),0 0 28px rgba(242,204,124,.35)}
+.btn.ghost:hover .arr{background:rgba(242,204,124,.12)}
+.btn.down:hover .arr{transform:translateY(4px)}
+.hero .cta{gap:22px 40px}
+.visit .btn,.visit .btn.primary{color:var(--ink);box-shadow:none}
+.visit .btn .arr{border-color:var(--gold)}
+
+/* ---------- la pennellata che attraversa la pagina ---------- */
+.stroke{visibility:hidden}
+main>.wrap{z-index:1}
+#brush{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;overflow:visible;transition:opacity 1.2s ease}
+#brush path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+html.measure .rise{animation:none!important}
 </style>
-<div id="intro" aria-hidden="true"><div class="bg"></div><div class="t"></div></div>
-<script>
-(() => {
-  const el = document.getElementById('intro'); if (!el) return;
-  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
-  let ref = null; try { ref = document.referrer && new URL(document.referrer); } catch (e) {}
-  // non la ripeto quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
-  if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin)) { el.remove(); return; }
-  const root = document.documentElement; root.classList.add('introOn');
-  const box = el.querySelector('.t'), bg = el.querySelector('.bg');
-  const chars = [...'Sergio Masi.'].map(ch => { const s = document.createElement('span'); if (ch === ' ') s.className = 'sp'; else s.textContent = ch; box.appendChild(s); return s; });
-  const probe = document.createElement('i'); box.appendChild(probe); // segna la linea di base del testo
-  const dot = chars[chars.length - 1], letters = chars.filter(c => c !== dot && c.className !== 'sp');
-  const heroWords = () => [...document.querySelectorAll('.hero h1 .w > span')]; // il sito sta sotto questo script: lo cerco quando serve
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let finished = false, zooming = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
-  function settleTitle() { // il titolo vero resta fermo dov'è (senza rifare la sua entrata) e torna visibile
-    if (root.classList.contains('introMorph')) heroWords().forEach(w => { w.style.animation = 'none'; });
-    root.classList.remove('introOn', 'introMorph');
-  }
-  function finish() { // uscita semplice (tocco per saltare, movimento ridotto, imprevisti)
-    if (finished) return; finished = true; timers.forEach(clearTimeout);
-    settleTitle();
-    el.classList.add('out'); setTimeout(() => el.remove(), 800);
-  }
-  // dove sta esattamente il pallino del punto sullo schermo (centro e raggio dell'inchiostro, non della lettera)
-  function dotGeom() {
-    const fs = parseFloat(getComputedStyle(box).fontSize), k = fs / 100;
-    const cv = document.createElement('canvas').getContext('2d');
-    cv.font = '800 100px "DM Sans", system-ui, sans-serif';
-    const m = cv.measureText('.'), r = dot.getBoundingClientRect(), base = probe.getBoundingClientRect().top;
-    let x0 = -m.actualBoundingBoxLeft, x1 = m.actualBoundingBoxRight, up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent;
-    if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; } // misure non disponibili: stima
-    return { cx: r.left + (x0 + x1) / 2 * k, cy: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
-  }
-  // posizione, linea di base, dimensione e colore di ogni lettera del titolo della home
-  function heroTargets() {
-    const words = heroWords(); if (words.length < 2) return null;
-    root.classList.add('introMorph'); // titolo nella sua posizione finale (senza animazione d'entrata), ancora invisibile
-    const out = [];
-    for (const w of words) {
-      const tn = w.firstChild; if (!tn || tn.nodeType !== 3) return null;
-      const pr = document.createElement('i'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-      w.appendChild(pr); const base = pr.getBoundingClientRect().top; pr.remove();
-      const cs = getComputedStyle(w), fs = parseFloat(cs.fontSize), rg = document.createRange();
-      for (let i = 0; i < tn.length; i++) {
-        if (!tn.data[i].trim()) continue;
-        rg.setStart(tn, i); rg.setEnd(tn, i + 1);
-        out.push({ left: rg.getBoundingClientRect().left, base, fs, color: cs.color });
-      }
-    }
-    const H = innerHeight;
-    if (out.length !== letters.length || out.some(o => o.base < 0 || o.base > H + 40)) return null; // titolo fuori schermo
-    return out;
-  }
-  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo,
-  // mentre le lettere volano a posarsi sul titolo della home
-  function zoom() {
-    if (finished) return; zooming = true;
-    const g = dotGeom(), W = innerWidth, H = innerHeight;
-    if (!(g.r > 1)) return finish();
-    const ifs = parseFloat(getComputedStyle(box).fontSize), ib = probe.getBoundingClientRect().top;
-    const from = letters.map(c => c.getBoundingClientRect());
-    const tg = heroTargets();
-    root.classList.remove('introOn'); // il sito comincia a muoversi mentre si apre
-    let flyEnd = 0;
-    letters.forEach((c, i) => {
-      if (!tg) { c.style.transitionDelay = '120ms'; c.style.opacity = '0'; return; }
-      const t = tg[i], r = from[i], k = t.fs / ifs, d = 160 + i * 38;
-      c.style.transitionDelay = `${d}ms, ${d}ms, 0ms`;
-      c.style.transform = `translate(${t.left - r.left}px,${t.base - r.top - k * (ib - r.top)}px) scale(${k})`;
-      c.style.color = t.color;
-      flyEnd = Math.max(flyEnd, d + 1450);
-    });
-    const far = Math.hypot(Math.max(g.cx, W - g.cx), Math.max(g.cy, H - g.cy)) + 2;
-    const lnEnd = Math.log(far / g.r), D = 1500, t0 = performance.now(), END = Math.max(D, flyEnd) + 60;
-    const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    const mask = v => { bg.style.webkitMaskImage = v; bg.style.maskImage = v; };
-    (function frame(now) {
-      if (finished) return;
-      const t = now - t0, p = Math.min(1, Math.max(0, t / D)), R = g.r * Math.exp(lnEnd * io(p));
-      dot.style.opacity = String(Math.max(0, 1 - p / .22)); // il pallino bianco si apre sul sito
-      if (p < 1) mask(`radial-gradient(circle at ${g.cx}px ${g.cy}px, transparent ${R}px, #000 ${R + 1.2}px)`);
-      else bg.style.display = 'none';
-      if (t < END) requestAnimationFrame(frame);
-      else { finished = true; timers.forEach(clearTimeout); settleTitle(); el.remove(); } // cambio invisibile: il titolo vero è identico
-    })(t0);
-  }
-  function type() {
-    if (reduce) { chars.forEach(c => c.classList.add('on')); return later(finish, 1200); }
-    let t = 450;
-    chars.forEach((c, i) => {
-      if (i === chars.length - 1) t += 1050; // il punto si fa aspettare
-      later(() => c.classList.add('on'), t);
-      t += c.className === 'sp' ? 190 : 120 + Math.random() * 60;
-    });
-    later(() => requestAnimationFrame(zoom), t + 450);
-  }
-  el.addEventListener('pointerdown', () => { if (!zooming) finish(); });
-  addEventListener('keydown', () => { if (!zooming) finish(); }, { once: true });
-  setTimeout(() => { if (!zooming) finish(); }, 11000); // rete lenta o errori: mai bloccati sul nero
-  // aspetto il font, così le lettere compaiono già nella forma giusta
-  const go = () => requestAnimationFrame(type);
-  if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('800 100px "DM Sans"'), new Promise(r => setTimeout(r, 1500))]).then(go, go); else go();
-})();
-</script>
 <main>
 <header class="hero">
-  <img src="img/hero.jpg" alt="La sala Figure e Fiori del museo virtuale, con visitatori davanti ai quadri">
-  <div class="wrap">
-    <div class="eyebrow fade">Mostra antologica · Le opere del nonno</div>
-    <h1><span class="w"><span>Sergio</span></span> <span class="w"><span>Masi</span></span></h1>
-    <p class="fade">Centotredici quadri, otto sale e un museo da attraversare a piedi, come se ci foste dentro.</p>
-    <div class="cta fade">
-      <a class="btn primary go-museo" href="museo.html">Entra nel museo 3D <span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-      <a class="btn ghost" href="#catalogo">Sfoglia il catalogo</a>
+  <div class="wall" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="center">
+    <div class="above eyebrow fade">Mostra antologica · Le opere del nonno</div>
+    <h1 aria-label="Sergio Masi">Sergio Masi<span class="dot">.</span></h1>
+    <div class="below">
+      <p class="fade d2">Centotredici quadri, otto sale e un museo da attraversare a piedi, come se ci foste dentro.</p>
+      <div class="cta fade d3">
+        <a class="btn primary go-museo" href="museo.html"><span class="lbl">Entra nel museo</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="btn ghost down" href="#catalogo"><span class="lbl">Sfoglia le opere</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></a>
+      </div>
     </div>
   </div>
   <div class="scrollcue" aria-hidden="true"></div>
 </header>
+<script>
+/* intro: a ogni apertura (o refresh) il nome si scrive lettera per lettera, esattamente dove resta;
+   dopo il punto le opere si accendono intorno nel buio */
+(() => {
+  const hero = document.querySelector('.hero'), h1 = hero.querySelector('h1'), root = document.documentElement;
+  // parete di quadri: colonne di opere scelte a caso, ogni colonna ripetuta due volte per scorrere senza fine
+  const wall = hero.querySelector('.wall');
+  fetch('art.json').then(r => r.json()).then(d => {
+    const ids = Object.values(d.rooms).flatMap(r => r.ids).filter(id => d.meta[id]);
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const W = innerWidth, cw = Math.round(Math.min(210, Math.max(118, W / 6.4))), g = Math.round(cw * .14);
+    const n = Math.ceil(Math.max(W, innerHeight) * 1.5 / (cw + g)) + 1;
+    wall.style.setProperty('--cw', cw + 'px'); wall.style.setProperty('--g', g + 'px');
+    let k = 0;
+    for (let c = 0; c < n; c++) {
+      const col = document.createElement('div'); col.className = 'col' + (c % 2 ? ' dn' : '');
+      const dur = 95 + Math.random() * 50; col.style.setProperty('--d', dur + 's'); col.style.setProperty('--dl', -Math.random() * dur + 's');
+      const pick = []; for (let i = 0; i < 6; i++) pick.push(ids[k++ % ids.length]);
+      for (let s = 0; s < 2; s++) {
+        const set = document.createElement('div'); set.className = 'set';
+        for (const id of pick) {
+          const im = new Image(); im.alt = ''; im.decoding = 'async'; im.width = d.meta[id][0]; im.height = d.meta[id][1];
+          im.style.transitionDelay = (Math.random() * 1.6).toFixed(2) + 's'; // si accendono una alla volta, come luci in sala
+          im.onload = () => im.classList.add('ok'); im.src = 'art_s/' + id + '.jpg';
+          set.appendChild(im);
+        }
+        col.appendChild(set);
+      }
+      wall.appendChild(col);
+    }
+  }).catch(() => {});
+
+  // lettere del nome
+  const chars = [];
+  h1.textContent = '';
+  for (const ch of 'Sergio Masi.') {
+    if (ch === ' ') { h1.appendChild(document.createTextNode(' ')); continue; }
+    const s = document.createElement('span'); s.className = 'ch' + (ch === '.' ? ' dot' : ''); s.textContent = ch;
+    s.setAttribute('aria-hidden', 'true'); h1.appendChild(s); chars.push(s);
+  }
+  let done = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
+  function reveal() {
+    if (done) return; done = true; timers.forEach(clearTimeout);
+    chars.forEach(c => c.classList.add('on')); h1.classList.remove('typing');
+    root.classList.remove('introOn'); hero.classList.add('lit');
+    dispatchEvent(new Event('intro:done'));
+  }
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  let ref = null; try { ref = document.referrer && new URL(document.referrer); } catch (e) {}
+  // niente intro quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
+  if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin) ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return; }
+  root.classList.add('introOn'); h1.classList.add('typing');
+  function type() {
+    let t = 450;
+    chars.forEach((c, i) => {
+      if (i === chars.length - 1) t += 1050; // il punto si fa aspettare
+      later(() => c.classList.add('on'), t);
+      t += (i === 5 ? 190 : 0) + 120 + Math.random() * 60; // dopo "Sergio" lo spazio
+    });
+    later(reveal, t + 300);
+  }
+  addEventListener('pointerdown', reveal, { once: true });
+  addEventListener('keydown', reveal, { once: true });
+  setTimeout(reveal, 9000); // rete lenta o errori: mai bloccati sul nero
+  const go = () => requestAnimationFrame(type);
+  if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('800 100px "DM Sans"'), new Promise(r => setTimeout(r, 1500))]).then(go, go); else go();
+})();
+</script>
 
 <div class="wrap">
   <section class="intro">
@@ -424,12 +412,96 @@ html.introMorph .hero h1 .w span{animation:none!important}
         <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="8" y="7" width="26" height="20" fill="none" stroke="var(--gold)" stroke-width="1.5"/><path d="M24 22l7 15 3-6 6-3z" fill="var(--ink)"/></svg><span><b>Clicca un quadro</b> per avvicinarti; le frecce sfogliano la sala.</span></li>
         <li><svg viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="31" rx="16" ry="6" fill="none" stroke="var(--gold)" stroke-width="1.5"/><circle cx="22" cy="31" r="3" fill="var(--ink)"/><path d="M22 8v16" stroke="var(--ink)" stroke-width="1.5"/></svg><span><b>Clicca il pavimento</b> e ci arrivi da solo. Da tastiera: W A S D, Shift per correre, Spazio per saltare.</span></li>
       </ol>
-      <a class="btn primary go-museo" href="museo.html">Entra nel museo 3D <span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      <a class="btn primary go-museo" href="museo.html"><span class="lbl">Entra nel museo 3D</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
       <p class="note">Funziona da computer e da iPad. Il primo ingresso scarica circa 110 MB.</p>
     </div>
   </section>
 </div>
 </main>
+<script>
+/* una sola pennellata parte dal punto di "Sergio Masi." e, mentre si scorre, scende nello sfondo,
+   sottolinea ogni titolo e prosegue fino in fondo alla pagina */
+(() => {
+  const main = document.querySelector('main'), root = document.documentElement, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.id = 'brush'; svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = '<defs><linearGradient id="brushG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient></defs>' +
+    // tratto principale + setole più sottili e sfalsate: il bordo irregolare del pennello
+    '<g stroke="url(#brushG)"><path stroke-width="11" opacity=".82"/><path stroke-width="4" opacity=".5" transform="translate(2.5 3.5)"/>' +
+    '<path stroke-width="2.5" opacity=".55" transform="translate(-2 -3.5)"/><path stroke-width="1.5" opacity=".7" transform="translate(4 -1.5)"/></g>';
+  main.appendChild(svg);
+  const paths = [...svg.querySelectorAll('path')], grad = svg.querySelector('#brushG');
+  let ys0 = 0, total = 0, ys = [], step = 16, cur = 0, goal = 0, top = 0, raf = 0;
+
+  function build() {
+    root.classList.add('measure'); // misure senza le animazioni di comparsa
+    const mr = main.getBoundingClientRect(), X = x => x - mr.left, Y = y => y - mr.top;
+    const W = main.clientWidth, H = main.scrollHeight, cs = getComputedStyle(root);
+    const dot = document.querySelector('.hero h1 .dot'); if (!dot) { root.classList.remove('measure'); return; }
+    const dr = dot.getBoundingClientRect(), fs = parseFloat(getComputedStyle(dot).fontSize);
+    const start = { x: X(dr.left + dr.width * .45), y: Y(dr.bottom - fs * .3) };
+    // dove sottolineare: sotto ogni titolo delle sezioni
+    const marks = [...main.querySelectorAll('.wrap h2')].map(h => {
+      const s = h.nextElementSibling && h.nextElementSibling.classList.contains('stroke') ? h.nextElementSibling : null;
+      if (s) { const r = s.getBoundingClientRect(); return { x0: X(r.left), x1: X(r.right), y: Y(r.top + r.height * .55) }; }
+      const rg = document.createRange(); rg.selectNodeContents(h); const rs = rg.getClientRects(), r = rs[rs.length - 1];
+      return { x0: X(r.left), x1: X(Math.max(r.right, r.left + 160)), y: Y(r.bottom + 10) };
+    }).filter(m => m.y > start.y + 40);
+    root.classList.remove('measure');
+    const footer = document.querySelector('footer');
+    const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 30;
+    const side = i => i % 2 ? Math.max(18, W * .035) : W - Math.max(18, W * .035);
+    let d = `M${start.x} ${start.y}`, p = start;
+    const link = (q, i) => { // scende lungo un margine e rientra verso il punto successivo
+      const s = side(i), dy = q.y - p.y;
+      d += ` C${p.x + (s > p.x ? 1 : -1) * Math.min(160, dy * .2)} ${p.y + dy * .08} ${s} ${p.y + dy * .16} ${s} ${p.y + dy * .48}` +
+           ` C${s} ${p.y + dy * .8} ${q.x - 140} ${q.y - Math.min(90, dy * .12)} ${q.x} ${q.y}`;
+      p = q;
+    };
+    marks.forEach((m, i) => {
+      link({ x: m.x0, y: m.y }, i);
+      const w = m.x1 - m.x0; // sottolineatura ondulata, con un piccolo ritorno da pennellata
+      d += ` C${m.x0 + w * .3} ${m.y - 7} ${m.x0 + w * .62} ${m.y + 8} ${m.x1} ${m.y - 2}`;
+      p = { x: m.x1, y: m.y - 2 };
+    });
+    link({ x: W * .5, y: endY }, marks.length);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+    paths.forEach(el => el.setAttribute('d', d));
+    // colori della tavolozza: oro dal punto, poi un colore per ogni titolo
+    const cols = ['#f2cc7c', cs.getPropertyValue('--vermilion'), cs.getPropertyValue('--cobalt'), cs.getPropertyValue('--leaf'), cs.getPropertyValue('--gold')].map(c => c.trim());
+    const stops = [start.y, ...marks.map(m => m.y)];
+    grad.setAttribute('y2', H);
+    grad.innerHTML = stops.map((y, i) => `<stop offset="${(y / H).toFixed(4)}" stop-color="${cols[Math.min(i, cols.length - 1)]}"/>`).join('');
+    total = paths[0].getTotalLength();
+    paths.forEach(el => { el.style.strokeDasharray = total + ' ' + (total + 50); });
+    // per ogni tratto di lunghezza, quanto è già sceso (per legarlo allo scorrimento)
+    ys = []; let my = -1e9;
+    for (let L = 0; L <= total; L += step) { my = Math.max(my, paths[0].getPointAtLength(L).y); ys.push(my); }
+    top = mr.top + scrollY; ys0 = start.y;
+    update(true);
+  }
+  function target() {
+    const left = root.scrollHeight - (scrollY + innerHeight), tail = Math.max(0, innerHeight * .36 - left); // in fondo alla pagina arriva fino alla fine
+    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + scrollY * 1.15); // finché non si scorre, la pennellata resta nel punto
+    if (left < 2) return total;
+    let lo = 0, hi = ys.length - 1;
+    if (!ys.length) return 0;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < y) lo = m + 1; else hi = m; }
+    return Math.min(total, lo * step);
+  }
+  function draw() { paths.forEach(el => { el.style.strokeDashoffset = String(total - cur); }); }
+  function tick() {
+    raf = 0; cur += (goal - cur) * .14;
+    if (Math.abs(goal - cur) < .5) cur = goal; else raf = requestAnimationFrame(tick);
+    draw();
+  }
+  function update(now) { goal = target(); if (now === true && cur > goal) cur = goal; if (!raf) raf = requestAnimationFrame(tick); }
+  addEventListener('scroll', update, { passive: true });
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(build, 150); };
+  new ResizeObserver(later).observe(main);
+  addEventListener('resize', later);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(build);
+})();
+</script>
 
 <footer>
   <div class="wrap">
