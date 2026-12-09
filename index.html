@@ -520,7 +520,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
         else cat.push({ lanes, cols, top: Y(gr.top), bottom: Math.max(...ims.map(o => o.b)) });
       }
     }
-    const unders = []; // tratti più larghi: titoli e quadri sottolineati
+    const WEAVE = false, unders = []; // tratti più larghi: titoli e quadri sottolineati
     root.classList.remove('measure');
     const footer = document.querySelector('footer');
     const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 40;
@@ -536,8 +536,9 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
       pts.push({ x: a - dir * Math.min(90, Math.abs(sx - a) * .5), y: m.y - 4 }, { x: a, y: m.y }, { x: (a + b) / 2, y: m.y + 2 }, { x: b, y: m.y - 1 });
       unders.push(m);
       prev = { x: b, y: m.y }; fromRight = !fromRight;
-      const C = m.el && m.el.closest('#catalogo') && cat[0];
-      if (!C) { pts.push({ x: b + dir * 60, y: m.y + 20 }); continue; }
+      // niente zig-zag tra le opere: nel catalogo la pennellata scende lungo il margine (per riattivarlo: WEAVE = true)
+      const C = WEAVE && m.el && m.el.closest('#catalogo') && cat[0];
+      if (!C) { pts.push({ x: Math.max(mg, Math.min(W - mg, b + dir * 60)), y: m.y + 20 }); continue; }
       // dentro il catalogo
       const vh = innerHeight; let li = 0, best = 1e9;
       C.lanes.forEach((x, i) => { const d = Math.abs(x - b); if (d < best) { best = d; li = i; } });
@@ -563,6 +564,7 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
     const sx = fromRight ? W - mg : mg, dy = endY - prev.y;
     pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: prev.y + dy * .7 }, { x: W * .5, y: endY });
     P = resample(spline(pts)); N = P.length;
+    for (const p of P) p.x = Math.max(mg * .7, Math.min(W - mg * .7, p.x)); // la curva non esce mai dallo schermo
     // quanto è sottolineatura (tratto più largo e pieno) e quanto è percorso
     const u = P.map(p => unders.some(m => Math.abs(p.y - m.y) < 9 && p.x > m.x0 - 6 && p.x < m.x1 + 6) ? 1 : 0);
     const us = u.map((_, i) => { let a = 0, c = 0; for (let j = i - 14; j <= i + 14; j++) if (j >= 0 && j < N) { a += u[j]; c++; } return a / c; });
