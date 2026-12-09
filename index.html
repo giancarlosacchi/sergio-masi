@@ -247,30 +247,18 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
 </style>
 
 
-<!-- intro: a ogni apertura (o refresh) schermo nero e "Sergio Masi." scritto lettera per lettera -->
+<!-- intro: a ogni apertura (o refresh) schermo nero e "Sergio Masi." battuto a macchina, lettera per lettera -->
 <style>
 #intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;cursor:default;
   transition:opacity .9s cubic-bezier(.65,0,.35,1),visibility 0s .9s;-webkit-tap-highlight-color:transparent}
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
-#intro .t{position:relative;font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;
-  white-space:nowrap;padding:0 .3em;opacity:0;transition:transform 1.1s cubic-bezier(.65,0,.35,1),filter 1.1s}
-#intro.ready .t{opacity:1}
-#intro.out .t{transform:scale(1.035);filter:blur(3px)}
-#intro .c{display:inline-block;opacity:0;filter:blur(.12em);transform:translateY(.06em);
-  transition:opacity .42s ease-out,filter .5s ease-out,transform .5s cubic-bezier(.2,.8,.2,1)}
-#intro .c.on{opacity:1;filter:none;transform:none}
-#intro .sp{display:inline-block;width:.26em}
-#intro .bl{display:inline-block;width:0;height:0;vertical-align:baseline}
-/* il punto: mentre scrive è il cursore che pulsa (come ChatGPT), alla fine si posa e diventa il punto */
-#intro .dot{position:absolute;left:0;top:0;width:.165em;height:.165em;border-radius:50%;background:#e9c77f;
-  transform:translate(var(--x,0),var(--y,0));transition:transform .16s ease-out;will-change:transform}
-#intro .dot i{position:absolute;inset:0;border-radius:50%;background:inherit;animation:introPulse 1s ease-in-out infinite}
-#intro.done .dot{transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
-#intro.done .dot i{animation:none}
-@keyframes introPulse{50%{transform:scale(1.35);opacity:.6}}
+#intro .t{font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;padding:0 .3em}
+/* le lettere occupano già il loro posto (la scritta non si sposta mentre viene battuta) e compaiono di colpo */
+#intro .t span{visibility:hidden}
+#intro .t span.on{visibility:visible}
+#intro .t span.sp{display:inline-block;width:.27em}
 html.intro{overflow:hidden}
 html.intro main,html.intro main *,html.intro body::before,html.intro body::after{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){#intro .c{transition:none}#intro .dot i{animation:none}}
 </style>
 <div id="intro" aria-hidden="true"><div class="t"></div></div>
 <script>
@@ -281,43 +269,29 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
   // non la ripeto quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
   if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin)) { el.remove(); return; }
   document.documentElement.classList.add('intro');
-  const box = el.querySelector('.t'), TEXT = 'Sergio Masi';
-  const chars = [...TEXT].map(ch => { const s = document.createElement('span'); if (ch === ' ') s.className = 'sp'; else { s.className = 'c'; s.textContent = ch; } box.appendChild(s); return s; });
-  const gap = document.createElement('span'); gap.className = 'sp'; gap.style.width = '.21em'; box.appendChild(gap); // posto per il punto
-  const bl = document.createElement('span'); bl.className = 'bl'; box.appendChild(bl); // segna la linea di base
-  const dot = document.createElement('span'); dot.className = 'dot'; dot.innerHTML = '<i></i>'; box.appendChild(dot);
+  const box = el.querySelector('.t');
+  const chars = [...'Sergio Masi.'].map(ch => { const s = document.createElement('span'); if (ch === ' ') s.className = 'sp'; else s.textContent = ch; box.appendChild(s); return s; });
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let finished = false, timers = [];
-  const later = (f, ms) => timers.push(setTimeout(f, ms));
-  // y = altezza sopra la linea di base, in px
-  const place = (x, up) => { const y = bl.offsetTop - dot.offsetHeight - up; dot.style.setProperty('--x', x + 'px'); dot.style.setProperty('--y', y + 'px'); };
-  const fs = () => parseFloat(getComputedStyle(box).fontSize);
-  const after = s => s.offsetLeft + s.offsetWidth;
+  let finished = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
   function finish() {
     if (finished) return; finished = true; timers.forEach(clearTimeout);
     document.documentElement.classList.remove('intro'); // il sito parte con le sue animazioni mentre il nero sfuma
     el.classList.add('out'); setTimeout(() => el.remove(), 1000);
   }
-  function settle() { // il cursore si posa sulla riga: è il punto finale
-    chars.forEach(c => c.classList.add('on'));
-    el.classList.add('done'); place(after(chars[chars.length - 1]) + fs() * .035, 0);
-    later(finish, reduce ? 700 : 1100);
-  }
   function type() {
-    el.classList.add('ready');
-    if (reduce) { el.classList.add('done'); return settle(); }
-    const mid = () => fs() * .2; place(chars[0].offsetLeft - fs() * .05, mid());
-    let t = 380;
+    if (reduce) { chars.forEach(c => c.classList.add('on')); return later(finish, 1200); }
+    let t = 450;
     chars.forEach((c, i) => {
-      if (c.classList.contains('sp')) { t += 170; return; }
-      later(() => { c.classList.add('on'); place(after(c) + fs() * .05, mid()); }, t);
-      t += 70 + Math.random() * 75 + (i === 0 ? 40 : 0);
+      const last = i === chars.length - 1;
+      if (last) t += 1050; // il punto si fa aspettare
+      later(() => c.classList.add('on'), t);
+      t += c.className === 'sp' ? 190 : 120 + Math.random() * 60;
     });
-    later(settle, t + 420);
+    later(finish, t + 900);
   }
   el.addEventListener('pointerdown', finish); addEventListener('keydown', finish, { once: true });
-  setTimeout(finish, 7000); // rete lenta o errori: mai bloccati sul nero
-  // aspetto il font, così le lettere nascono già nella forma giusta
+  setTimeout(finish, 8000); // rete lenta o errori: mai bloccati sul nero
+  // aspetto il font, così le lettere compaiono già nella forma giusta
   const go = () => requestAnimationFrame(type);
   if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('800 100px "DM Sans"'), new Promise(r => setTimeout(r, 1500))]).then(go, go); else go();
 })();
