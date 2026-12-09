@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 /* =========================================================================
    LA MOSTRA DEL NONNO — versione 2 (realistica)
@@ -164,7 +165,51 @@ if (!IS_TOUCH) {
   gtao.blendIntensity = 0.85;
   composer.addPass(gtao);
 }
+// solo su PC: un leggero bagliore attorno a lucernari e lampade, e riflessi lucidi sul pavimento
+const HQ = !IS_TOUCH && !/[?&]leggero/.test(location.search);
+const bloom = HQ ? new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .3, .5, .95) : null;
+if (bloom) composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const REFL = HQ ? (() => {
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const size = () => rt.setSize(Math.round(innerWidth * pixelRatio / 2), Math.round(innerHeight * pixelRatio / 2)); size(); addEventListener('resize', size);
+  return { rt, cam: new THREE.PerspectiveCamera(), u: { tRefl: { value: rt.texture }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 } } };
+})() : null;
+// il pavimento prende l'immagine della sala vista "sotto il pavimento" (come uno specchio), sfocata e
+// più forte quando si guarda di taglio, come su un parquet verniciato o un marmo lucido
+function glossFloor(m, k) {
+  if (!REFL) return;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, REFL.u); sh.uniforms.uGloss = { value: k };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform mat4 uReflM; varying vec4 vRefl;`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+vRefl = uReflM * modelMatrix * vec4(transformed, 1.0);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D tRefl; uniform float uGloss, uReflOn; varying vec4 vRefl;`)
+      .replace('#include <opaque_fragment>', `if (uReflOn > .5) {
+        vec2 ru = vRefl.xy / vRefl.w + normal.xz * .012; vec2 b = vec2(.005, .009); vec3 rc = texture2D(tRefl, ru).rgb * .36;
+        rc += (texture2D(tRefl, ru + vec2(b.x, 0.)).rgb + texture2D(tRefl, ru - vec2(b.x, 0.)).rgb + texture2D(tRefl, ru + vec2(0., b.y)).rgb + texture2D(tRefl, ru - vec2(0., b.y)).rgb) * .16;
+        float fr = .04 + .96 * pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 5.);
+        outgoingLight += rc * uGloss * mix(.3, 1., fr) * (1. - .45 * clamp(roughnessFactor, 0., 1.));
+      }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'gloss';
+}
+const REFL_BIAS = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+function updateRefl(on) {
+  if (!REFL) return; REFL.u.uReflOn.value = on ? 1 : 0; if (!on) return;
+  const c = camera, m = REFL.cam;
+  m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = c.far; m.updateProjectionMatrix();
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
+  m.position.set(c.position.x, -c.position.y, c.position.z); dir.y = -dir.y; up.y = -up.y; m.up.copy(up); m.lookAt(m.position.clone().add(dir)); m.updateMatrixWorld();
+  REFL.u.uReflM.value.copy(REFL_BIAS).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
+  for (const f of floorMeshes) f.userData.rv = f.visible, f.visible = false;
+  const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(REFL.rt); renderer.render(scene, m); renderer.setRenderTarget(null);
+  renderer.shadowMap.autoUpdate = au; for (const f of floorMeshes) f.visible = f.userData.rv;
+}
 const filmPass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -416,6 +461,7 @@ function buildRoom(R) {
   if (R.floor === 'parquet') fm.color = new THREE.Color(.88, .82, .78);
   if (R.floor === 'stone') fm.color = new THREE.Color(1.35, 1.32, 1.25);
   if (R.floor === 'marble') fm.color = new THREE.Color(1.15, 1.12, 1.08);
+  glossFloor(fm, { parquet: .45, oak: .38, marble: .95, stone: .35 }[R.floor]);
   fm.vertexColors = true; const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, Math.ceil(W / BK.step), Math.ceil(D / BK.step)), fm); R.floorMesh = floor; floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); fm.userData.white = "floor"; floor.userData.keep = true; floor.receiveShadow = true; g.add(floor); floorMeshes.push(floor);
   // muri
   let wallMat, uvScale;
@@ -1490,7 +1536,7 @@ let intro = 0, frames = 0;
 let qAcc = 0, qN = 0, qLevel = 0;
 function adapt(dt) {
   if (document.hidden || qLevel >= 3) return; qAcc += dt; qN++;
-  if (qAcc > 4) { const fps = qN / qAcc; qAcc = 0; qN = 0; if (fps < 36 && fps > 4) { qLevel++; if (qLevel === 1) { gtao.enabled = false; } else if (qLevel === 2) { pixelRatio = 1; renderer.setPixelRatio(1); composer.setPixelRatio(1); } else { pixelRatio = .8; renderer.setPixelRatio(.8); composer.setPixelRatio(.8); } } }
+  if (qAcc > 4) { const fps = qN / qAcc; qAcc = 0; qN = 0; if (fps < 36 && fps > 4) { qLevel++; if (qLevel === 1) { gtao.enabled = false; } else if (qLevel === 2 && bloom) { bloom.enabled = false; } else if (qLevel === 2) { pixelRatio = 1; renderer.setPixelRatio(1); composer.setPixelRatio(1); } else { pixelRatio = .8; renderer.setPixelRatio(.8); composer.setPixelRatio(.8); } } }
 }
 let tickErr = 0;
 function tick() {
@@ -1557,6 +1603,7 @@ function tickBody() {
   if (started) { drawMini(); adapt(dt); }
   updateDust(dt, t); filmPass.uniforms.uTime.value = t;
   if (started && !focus && player.speed > .35) { const st = Math.floor(player.phase / Math.PI); if (st !== lastStep) { lastStep = st; footstep(); } }
+  updateRefl(started && !whiteOn && qLevel < 2);
   composer.render(dt);
 }
 const camTmp = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
@@ -1652,6 +1699,6 @@ setInterval(() => { if (started && whiteOn) try { ringHi(); } catch (e) {} }, 70
 document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
 if (store.get('museo-white') === '1') { const w = () => { if (started) setWhite(true); else setTimeout(w, 300); }; w(); }
 
-window.DBG = { setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
+window.DBG = { REFL, bloom, setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 tick();
