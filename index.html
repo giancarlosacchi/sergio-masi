@@ -120,8 +120,10 @@ section{padding-block:clamp(64px,10vw,120px)}
   border-image-source:var(--fimg);border-image-slice:var(--slice);border-image-width:var(--fw, 0px);border-image-repeat:stretch;
   filter:drop-shadow(0 10px 14px rgba(0,0,0,.28)) drop-shadow(0 2px 3px rgba(0,0,0,.25));pointer-events:none;opacity:0;transform:scale(.965);transition:opacity .5s var(--ease),transform .7s var(--ease)}
 .fx::after{content:"";position:absolute;z-index:1;inset:0;box-shadow:inset 3px 4px 7px rgba(0,0,0,.38),inset -1px -1px 2px rgba(0,0,0,.18);pointer-events:none;opacity:0;transition:opacity .5s var(--ease)}
+/* la cornice compare solo al passaggio del mouse, e solo da computer */
+@media (hover:hover) and (pointer:fine){
 .room:hover .fx::before,.room:hover .fx::after,.room:focus-visible .fx::before,.room:focus-visible .fx::after,
-.work:hover .fx::before,.work:hover .fx::after,.work:focus-visible .fx::before,.work:focus-visible .fx::after{opacity:1;transform:none}
+.work:hover .fx::before,.work:hover .fx::after,.work:focus-visible .fx::before,.work:focus-visible .fx::after{opacity:1;transform:none}}
 .room .frame{position:relative;aspect-ratio:4/3;background:none;display:grid;place-items:center;padding:14px;max-width:100%;container-type:size;transition:background .5s var(--ease)}
 .room .frame .fx{width:fit-content;transition:transform .7s var(--ease)}
 .room .frame img{display:block;max-width:100cqw;max-height:100cqh;width:auto;height:auto;box-shadow:0 2px 0 rgba(0,0,0,.06),0 10px 24px rgba(0,0,0,.2)}
@@ -211,7 +213,8 @@ footer{position:relative;z-index:1}
 
 @media (max-width:900px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.intro,.visit{grid-template-columns:1fr}}
 @media (max-width:520px){.facts{grid-template-columns:1fr}.hero img{height:78vh}.grid{columns:2 140px}}
-@media (hover: none){.fx::before,.fx::after{opacity:1;transform:none}}
+/* iPad e iPhone: nessuna cornice, nemmeno nella vista ingrandita */
+@media (hover:none),(pointer:coarse){.fx::before,.fx::after,#lbf::before,#lbf::after{display:none!important}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 /* ---------- pulsanti: pillole dorate con icona, lucentezza al passaggio, "affondo" al tocco ---------- */
 .btn{border-radius:999px;padding:8px 10px 8px 26px;min-height:54px;letter-spacing:.02em;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .4s var(--ease),box-shadow .3s,background .3s,color .3s,border-color .3s;-webkit-tap-highlight-color:transparent}
@@ -252,12 +255,6 @@ footer{position:relative;z-index:1}
 </header>
 
 <div class="wrap">
-  <div class="facts rise">
-    <div><b>113</b><span>opere esposte</span></div>
-    <div><b>8</b><span>sale, divise per affinità</span></div>
-    <div><b>3</b><span>grandi formati, una sala ciascuno</span></div>
-  </div>
-
   <section class="intro">
     <div class="rise">
       <div class="eyebrow">La mostra</div>
@@ -328,6 +325,7 @@ const ROOMS = {
   giant3:  { name:'Onda', cover:'153', text:'Un ritmo rosso e bianco che corre da un capo all’altro della tela.' },
 };
 let works = [], shown = [], cur = 0;
+const NOHOVER = matchMedia('(hover:none),(pointer:coarse)').matches;
 const FRAMES = ['oro barocco', 'oro antico', 'argento', 'ebano e oro', 'noce', 'rovere', 'bianco da galleria', 'nero sottile'];
 const frameOf = id => { let x = 7; for (const ch of id) x = (x * 31 + ch.charCodeAt(0) * 17) % 9973; return x % FRAMES.length; };
 fetch('art.json').then(r => r.json()).then(d => {
@@ -365,7 +363,7 @@ function show(i, rect) {
   lbImg.src = `art_s/${w.id}.jpg`; lbImg.alt = w.t; document.getElementById('lbTitle').textContent = w.t; lbImg.onload = () => fitFrame(lbf); ro.observe(lbf);
   const hi = new Image(); hi.onload = () => { if (shown[cur] === w) lbImg.src = hi.src; }; hi.src = `art/${w.id}.jpg`;
   lbf.className = 'fx fr' + frameOf(w.id);
-  document.getElementById('lbMeta').textContent = `Inv. ${w.id} · ${ROOMS[w.room].name} · cornice ${FRAMES[frameOf(w.id)]} · ${cur + 1} di ${shown.length}`;
+  document.getElementById('lbMeta').textContent = `Inv. ${w.id} · ${ROOMS[w.room].name} ${NOHOVER ? '' : '· cornice ' + FRAMES[frameOf(w.id)] + ' '}· ${cur + 1} di ${shown.length}`;
   if (lb.hidden) {
     lb.hidden = false; fromRect = rect;
     requestAnimationFrame(() => {
