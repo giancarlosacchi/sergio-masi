@@ -48,8 +48,8 @@ main{position:relative;z-index:1}
 @keyframes colUp{to{transform:translateY(-50%)}}
 .hero .set img{display:block;width:100%;height:auto;opacity:0;transform:scale(.96);box-shadow:0 14px 34px rgba(0,0,0,.7);
   transition:opacity .8s ease,transform 1.2s var(--ease)}
-.hero .set img.ok{opacity:.3;transform:none}
-.hero.lit .set img.ok{opacity:.62}
+/* in apertura tutto nero: i quadri (già scaricati) si accendono solo quando il nome è scritto */
+.hero.lit .set img.ok{opacity:.62;transform:none}
 /* buio al centro per il nome, bordi sfumati in alto e in basso */
 .hero .shade{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse 62% 50% at 50% 52%,rgba(0,0,0,.96) 0%,rgba(0,0,0,.9) 46%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.18) 100%),
