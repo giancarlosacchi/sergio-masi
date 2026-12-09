@@ -247,16 +247,17 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
 </style>
 
 
-<!-- intro: a ogni apertura (o refresh) schermo nero e "Sergio Masi." battuto a macchina, lettera per lettera -->
+<!-- intro: a ogni apertura (o refresh) schermo nero, "Sergio Masi." battuto a macchina; poi si entra nel sito attraverso il punto -->
 <style>
-#intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;cursor:default;
-  transition:opacity .9s cubic-bezier(.65,0,.35,1),visibility 0s .9s;-webkit-tap-highlight-color:transparent}
+#intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;cursor:default;overflow:hidden;
+  transition:opacity .7s cubic-bezier(.65,0,.35,1),visibility 0s .7s;-webkit-tap-highlight-color:transparent}
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
 #intro .t{font:800 clamp(46px,11vw,150px)/1 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;padding:0 .3em}
 /* le lettere occupano già il loro posto (la scritta non si sposta mentre viene battuta) e compaiono di colpo */
 #intro .t span{visibility:hidden}
 #intro .t span.on{visibility:visible}
 #intro .t span.sp{display:inline-block;width:.27em}
+#intro .t i{display:inline-block;width:0;height:0;vertical-align:baseline}
 html.intro{overflow:hidden}
 html.intro main,html.intro main *,html.intro body::before,html.intro body::after{animation-play-state:paused!important}
 </style>
@@ -268,29 +269,64 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
   let ref = null; try { ref = document.referrer && new URL(document.referrer); } catch (e) {}
   // non la ripeto quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
   if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin)) { el.remove(); return; }
-  document.documentElement.classList.add('intro');
+  const root = document.documentElement; root.classList.add('intro');
   const box = el.querySelector('.t');
   const chars = [...'Sergio Masi.'].map(ch => { const s = document.createElement('span'); if (ch === ' ') s.className = 'sp'; else s.textContent = ch; box.appendChild(s); return s; });
+  const probe = document.createElement('i'); box.appendChild(probe); // segna la linea di base del testo
+  const dot = chars[chars.length - 1];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let finished = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
-  function finish() {
+  let finished = false, zooming = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
+  function finish() { // uscita semplice (tocco per saltare, movimento ridotto, imprevisti)
     if (finished) return; finished = true; timers.forEach(clearTimeout);
-    document.documentElement.classList.remove('intro'); // il sito parte con le sue animazioni mentre il nero sfuma
-    el.classList.add('out'); setTimeout(() => el.remove(), 1000);
+    root.classList.remove('intro');
+    el.classList.add('out'); setTimeout(() => el.remove(), 800);
+  }
+  // dove sta esattamente il pallino del punto sullo schermo (centro e raggio dell'inchiostro, non della lettera)
+  function dotGeom() {
+    const fs = parseFloat(getComputedStyle(box).fontSize), k = fs / 100;
+    const cv = document.createElement('canvas').getContext('2d');
+    cv.font = '800 100px "DM Sans", system-ui, sans-serif';
+    const m = cv.measureText('.'), r = dot.getBoundingClientRect(), base = probe.getBoundingClientRect().top;
+    let x0 = -m.actualBoundingBoxLeft, x1 = m.actualBoundingBoxRight, up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent;
+    if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; } // misure non disponibili: stima
+    return { cx: r.left + (x0 + x1) / 2 * k, cy: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
+  }
+  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
+  function zoom() {
+    if (finished) return; zooming = true;
+    const g = dotGeom(), W = innerWidth, H = innerHeight;
+    if (!(g.r > 1)) return finish();
+    const far = Math.hypot(Math.max(g.cx, W - g.cx), Math.max(g.cy, H - g.cy)) + 2;
+    const lnEnd = Math.log(far / g.r), b = box.getBoundingClientRect();
+    box.style.transformOrigin = `${g.cx - b.left}px ${g.cy - b.top}px`;
+    root.classList.remove('intro'); // il sito comincia a muoversi mentre si apre
+    const D = 1500, t0 = performance.now();
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const mask = v => { el.style.webkitMaskImage = v; el.style.maskImage = v; };
+    (function frame(now) {
+      if (finished) return;
+      const p = Math.min(1, Math.max(0, (now - t0) / D)), s = Math.exp(lnEnd * ease(p)), R = g.r * s;
+      box.style.transform = `scale(${s})`;
+      box.style.opacity = String(Math.max(0, 1 - p / .55)); // le lettere scivolano via sfumando
+      dot.style.opacity = String(Math.max(0, 1 - p / .22)); // il pallino bianco si apre sul sito
+      mask(`radial-gradient(circle at ${g.cx}px ${g.cy}px, transparent ${R}px, #000 ${R + 1.2}px)`);
+      if (p < 1) requestAnimationFrame(frame);
+      else { finished = true; timers.forEach(clearTimeout); el.remove(); }
+    })(t0);
   }
   function type() {
     if (reduce) { chars.forEach(c => c.classList.add('on')); return later(finish, 1200); }
-    let t = 450;
+    let t = 300;
     chars.forEach((c, i) => {
-      const last = i === chars.length - 1;
-      if (last) t += 1050; // il punto si fa aspettare
+      if (i === chars.length - 1) t += 700; // il punto si fa aspettare
       later(() => c.classList.add('on'), t);
-      t += c.className === 'sp' ? 190 : 120 + Math.random() * 60;
+      t += c.className === 'sp' ? 120 : 70 + Math.random() * 40;
     });
-    later(finish, t + 900);
+    later(() => requestAnimationFrame(zoom), t + 450);
   }
-  el.addEventListener('pointerdown', finish); addEventListener('keydown', finish, { once: true });
-  setTimeout(finish, 8000); // rete lenta o errori: mai bloccati sul nero
+  el.addEventListener('pointerdown', () => { if (!zooming) finish(); });
+  addEventListener('keydown', () => { if (!zooming) finish(); }, { once: true });
+  setTimeout(() => { if (!zooming) finish(); }, 8000); // rete lenta o errori: mai bloccati sul nero
   // aspetto il font, così le lettere compaiono già nella forma giusta
   const go = () => requestAnimationFrame(type);
   if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('800 100px "DM Sans"'), new Promise(r => setTimeout(r, 1500))]).then(go, go); else go();
