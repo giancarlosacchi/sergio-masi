@@ -291,19 +291,8 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
     if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; } // misure non disponibili: stima
     return { cx: r.left + (x0 + x1) / 2 * k, cy: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
   }
-  // la scritta è messa in modo che il punto cada esattamente al centro dello schermo
-  // (se non c'è posto a sinistra, il carattere si rimpicciolisce quanto basta)
-  let tx = 0, ty = 0;
-  function place() {
-    box.style.transform = ''; box.style.fontSize = '';
-    const W = innerWidth, H = innerHeight;
-    let g = dotGeom();
-    const need = g.cx - chars[0].getBoundingClientRect().left, room = W / 2 - Math.max(16, W * .06);
-    if (need > room && need > 0) { box.style.fontSize = parseFloat(getComputedStyle(box).fontSize) * room / need + 'px'; g = dotGeom(); }
-    tx = W / 2 - g.cx; ty = H / 2 - g.cy;
-    box.style.transform = `translate(${tx}px,${ty}px)`;
-  }
-  // il punto, già al centro, diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
+  const tx = 0, ty = 0;
+  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
   function zoom() {
     if (finished) return; zooming = true;
     const g = dotGeom(), W = innerWidth, H = innerHeight;
@@ -327,15 +316,14 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
     })(t0);
   }
   function type() {
-    place(); addEventListener('resize', () => { if (!zooming && !finished) place(); });
     if (reduce) { chars.forEach(c => c.classList.add('on')); return later(finish, 1200); }
-    let t = 400;
+    let t = 450;
     chars.forEach((c, i) => {
-      if (i === chars.length - 1) t += 800; // il punto si fa aspettare
+      if (i === chars.length - 1) t += 1050; // il punto si fa aspettare
       later(() => c.classList.add('on'), t);
-      t += c.className === 'sp' ? 260 : 160 + Math.random() * 60;
+      t += c.className === 'sp' ? 190 : 120 + Math.random() * 60;
     });
-    later(() => requestAnimationFrame(zoom), t + 500);
+    later(() => requestAnimationFrame(zoom), t + 450);
   }
   el.addEventListener('pointerdown', () => { if (!zooming) finish(); });
   addEventListener('keydown', () => { if (!zooming) finish(); }, { once: true });
