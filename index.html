@@ -291,25 +291,29 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
     if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; } // misure non disponibili: stima
     return { cx: r.left + (x0 + x1) / 2 * k, cy: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
   }
-  // il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
+  // la scritta scivola a sinistra finché il punto è al centro dello schermo;
+  // da lì il punto diventa una finestra sul sito e si ingrandisce fino a riempire lo schermo
   function zoom() {
     if (finished) return; zooming = true;
     const g = dotGeom(), W = innerWidth, H = innerHeight;
     if (!(g.r > 1)) return finish();
-    const far = Math.hypot(Math.max(g.cx, W - g.cx), Math.max(g.cy, H - g.cy)) + 2;
-    const lnEnd = Math.log(far / g.r), b = box.getBoundingClientRect();
+    const dx = W / 2 - g.cx, dy = H / 2 - g.cy, b = box.getBoundingClientRect();
+    const lnEnd = Math.log((Math.hypot(W / 2, H / 2) + 2) / g.r);
     box.style.transformOrigin = `${g.cx - b.left}px ${g.cy - b.top}px`;
-    root.classList.remove('intro'); // il sito comincia a muoversi mentre si apre
-    const D = 1500, t0 = performance.now();
-    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const S = 900, Z0 = 780, D = 1500, t0 = performance.now(); // scorrimento, inizio zoom (si sovrappone appena), durata zoom
+    const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
     const mask = v => { el.style.webkitMaskImage = v; el.style.maskImage = v; };
+    let started = false;
     (function frame(now) {
       if (finished) return;
-      const p = Math.min(1, Math.max(0, (now - t0) / D)), s = Math.exp(lnEnd * ease(p)), R = g.r * s;
-      box.style.transform = `scale(${s})`;
+      const t = now - t0, q = io(Math.min(1, Math.max(0, t / S)));
+      const p = Math.min(1, Math.max(0, (t - Z0) / D));
+      if (p > 0 && !started) { started = true; root.classList.remove('intro'); } // il sito comincia a muoversi mentre si apre
+      const s = Math.exp(lnEnd * io(p)), R = g.r * s, x = g.cx + dx * q, y = g.cy + dy * q;
+      box.style.transform = `translate(${dx * q}px,${dy * q}px) scale(${s})`;
       box.style.opacity = String(Math.max(0, 1 - p / .55)); // le lettere scivolano via sfumando
       dot.style.opacity = String(Math.max(0, 1 - p / .22)); // il pallino bianco si apre sul sito
-      mask(`radial-gradient(circle at ${g.cx}px ${g.cy}px, transparent ${R}px, #000 ${R + 1.2}px)`);
+      if (p > 0) mask(`radial-gradient(circle at ${x}px ${y}px, transparent ${R}px, #000 ${R + 1.2}px)`);
       if (p < 1) requestAnimationFrame(frame);
       else { finished = true; timers.forEach(clearTimeout); el.remove(); }
     })(t0);
@@ -318,11 +322,11 @@ html.intro main,html.intro main *,html.intro body::before,html.intro body::after
     if (reduce) { chars.forEach(c => c.classList.add('on')); return later(finish, 1200); }
     let t = 300;
     chars.forEach((c, i) => {
-      if (i === chars.length - 1) t += 700; // il punto si fa aspettare
+      if (i === chars.length - 1) t += 750; // il punto si fa aspettare
       later(() => c.classList.add('on'), t);
-      t += c.className === 'sp' ? 120 : 70 + Math.random() * 40;
+      t += c.className === 'sp' ? 150 : 95 + Math.random() * 45;
     });
-    later(() => requestAnimationFrame(zoom), t + 450);
+    later(() => requestAnimationFrame(zoom), t + 400);
   }
   el.addEventListener('pointerdown', () => { if (!zooming) finish(); });
   addEventListener('keydown', () => { if (!zooming) finish(); }, { once: true });
