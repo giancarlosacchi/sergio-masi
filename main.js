@@ -1044,20 +1044,52 @@ function addGuard(x, z, rot) {
   addCollider(x - .35, z - .35, x + .35, z + .35);
   return spawn('Security_Male_01', x, z, rot, pick(['m_sit_chair_idle_neutral_01', 'm_sit_chair_idle_look_around']), { kind: 'static', radius: 0 });
 }
+// cavalletto da pittore in faggio: due gambe davanti ad "A", gamba posteriore, asta centrale,
+// mensola per la tela e morsetto in alto. La tela guarda verso +Z, dove sta la pittrice.
+const EASEL_WOOD = new THREE.MeshStandardMaterial({ ...pbrClone('wood_floor', .25, 2), color: new THREE.Color(1.5, 1.25, 1.0), roughness: .7 });
+function beam(a, b, w, d, mat, parent) {
+  const v = new THREE.Vector3().subVectors(b, a), len = v.length();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, d), mat); m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; parent.add(m); return m;
+}
+function makeEasel(cw, ch) {
+  const g = new THREE.Group(), W = EASEL_WOOD, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const top = 2.05, lean = .1; // la parte alta pende un po' all'indietro
+  const zAt = y => .1 - lean * y / top;
+  for (const s of [-1, 1]) beam(V(s * .34, 0, zAt(0)), V(s * .07, top, zAt(top)), .042, .03, W, g);
+  beam(V(0, .45, zAt(.45) - .01), V(0, top + .1, zAt(top + .1) - .01), .045, .03, W, g); // asta centrale
+  beam(V(0, top - .05, zAt(top) - .04), V(0, 0, -.62), .036, .028, W, g); // gamba posteriore
+  beam(V(-.27, .38, zAt(.38)), V(.27, .38, zAt(.38)), .03, .022, W, g); // traverso basso
+  beam(V(0, .62, zAt(.62) - .03), V(0, .5, -.42), .022, .02, W, g); // tirante verso la gamba posteriore
+  // mensola con bordino, su cui appoggia la tela
+  const ty = .86, tz = zAt(ty) + .045;
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(.72, .025, .1), W); tray.position.set(0, ty, tz); tray.castShadow = true; g.add(tray);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(.72, .045, .014), W); lip.position.set(0, ty + .03, tz + .045); g.add(lip);
+  for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.03, .1, .07), W); br.position.set(s * .16, ty - .06, tz - .01); g.add(br); }
+  // tela: telaio in legno chiaro, lino sui bordi, la copia sul davanti
+  const tilt = Math.atan(lean / top);
+  const cv = new THREE.Group(); cv.position.set(0, ty + .02 + ch / 2 * Math.cos(tilt), tz - .01 - ch / 2 * Math.sin(tilt)); cv.rotation.x = -tilt; g.add(cv);
+  const face = new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: .85 });
+  const c = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, .028), [M.linen, M.linen, M.linen, M.linen, face, M.linen]); c.castShadow = true; cv.add(c);
+  // morsetto che blocca la tela in alto
+  const cl = new THREE.Mesh(new THREE.BoxGeometry(.11, .05, .06), W); cl.position.set(0, ch / 2 + .02, -.01); cv.add(cl);
+  // tavolozza e pennelli sulla mensola
+  const pal = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .008, 20), std2('#b58a5a', { roughness: .6 })); pal.scale.set(1.25, 1, .8); pal.position.set(.27, ty + .02, tz + .005); pal.rotation.z = -.05; g.add(pal);
+  [['#c0392b', -.06], ['#f1c40f', .0], ['#2e86c1', .06], ['#27ae60', .03]].forEach(([col, dx], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), std2(col, { roughness: .4 })); d.scale.y = .45; d.position.set(.27 + dx, ty + .028, tz + (i % 2 ? .03 : -.02)); g.add(d); });
+  for (let i = 0; i < 3; i++) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.005, .004, .22, 6), std2(['#7b3f1d', '#1d1d1d', '#a0522d'][i], { roughness: .5 })); br.rotation.z = Math.PI / 2 + (i - 1) * .12; br.position.set(-.2 + i * .03, ty + .025, tz + (i - 1) * .02); g.add(br); }
+  return { g, face };
+}
 function addCopyist(P) {
-  const lat = (P.w / 2 + 1.0) * (Math.random() < .5 ? -1 : 1); const pos = spotFor(P, 2.7, lat);
-  const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = faceYaw(pos.x, pos.z, P.center.x, P.center.z) + (lat > 0 ? .45 : -.45); scene.add(g);
-  const wood = std2('#7a5636', { roughness: .65 });
-  const l1 = box(.045, 1.9, .045, wood, -.3, .95, 0, g, { cast: true }); l1.rotation.z = .1;
-  const l2 = box(.045, 1.9, .045, wood, .3, .95, 0, g, { cast: true }); l2.rotation.z = -.1;
-  const l3 = box(.045, 1.8, .045, wood, 0, .9, -.4, g, { cast: true }); l3.rotation.x = -.22;
-  box(.78, .035, .1, wood, 0, .8, .03, g);
-  const cw = .6, ch = cw * P.h / P.w; const copyMat = new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: .8 });
-  const back = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, .022), [M.linen, M.linen, M.linen, M.linen, copyMat, M.linen]); back.position.set(0, .82 + ch / 2, .06); back.rotation.x = -.08; back.castShadow = true; g.add(back);
-  const tryTex = () => { if (P.low) { copyMat.map = P.low; copyMat.needsUpdate = true; } else setTimeout(tryTex, 500); }; tryTex();
-  addColliderObj(pos.x, pos.z, 1, 1, g.rotation.y);
-  g.updateMatrixWorld(true); const pp = g.localToWorld(new THREE.Vector3(.1, 0, -.75));
-  spawn(nextAv(AV_F), pp.x, pp.z, g.rotation.y, 'documents_note', { kind: 'static' });
+  const lat = (P.w / 2 + 1.0) * (Math.random() < .5 ? -1 : 1); const pos = spotFor(P, 2.5, lat);
+  // il retro del cavalletto guarda il quadro (un po' di lato, così la pittrice vede sia l'originale sia la sua tela)
+  const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = faceYaw(pos.x, pos.z, P.center.x, P.center.z) + Math.PI + (lat > 0 ? -.4 : .4); scene.add(g);
+  const cw = .62, ch = Math.min(.9, cw * P.h / P.w);
+  const { g: e, face } = makeEasel(cw * (ch < cw * P.h / P.w ? ch / (cw * P.h / P.w) : 1), ch); g.add(e);
+  const tryTex = () => { if (P.low) { face.map = P.low; face.needsUpdate = true; } else setTimeout(tryTex, 500); }; tryTex();
+  g.updateMatrixWorld(true);
+  const c = g.localToWorld(new THREE.Vector3(0, 0, -.1)); addColliderObj(c.x, c.z, .9, .9, g.rotation.y);
+  const pp = g.localToWorld(new THREE.Vector3(.12, 0, .8));
+  spawn(nextAv(AV_F), pp.x, pp.z, g.rotation.y + Math.PI, 'documents_note', { kind: 'static' });
 }
 function addWalker() {
   const rooms = ROOMS.filter(r => r.paintings?.length); const R = pick(rooms); const P = pick(R.paintings);
