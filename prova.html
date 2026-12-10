@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Le opere di Sergio Masi: catalogo di 113 quadri e un museo 3D da visitare.">
+<meta charset="utf-8">
+<title>Sergio Masi · prova</title><meta name="robots" content="noindex">
+<meta property="og:image" content="img/hero.jpg"><link rel="preload" as="image" href="img/wall.jpg" fetchpriority="high">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icona-192.png"><link rel="apple-touch-icon" sizes="180x180" href="img/icona-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Sergio Masi"><meta name="theme-color" content="#1a1612">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..900;1,9..40,400..900&display=swap" rel="stylesheet">
+<style>
+/* Layout: lo studio del pittore che diventa museo — ingresso a tutta immagine, poi sale e catalogo come pareti di quadri */
+:root{
+  --wall:#f2f0ea; --paper:#fbfaf6; --ink:#1b1c1a; --muted:#64665f; --line:#dcd8cd;
+  --cobalt:#2446a6; --vermilion:#c8382c; --leaf:#3c7a4a; --gold:#a07a2c; --chip:#e8e5dc;
+  --display:"DM Sans", system-ui, sans-serif;
+  --body:"DM Sans", system-ui, sans-serif;
+  --mono:"DM Sans", system-ui, sans-serif;
+  --ease:cubic-bezier(.22,.8,.2,1);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --wall:#141614; --paper:#1b1e1b; --ink:#ecebe5; --muted:#a2a49d; --line:#2d312d;
+  --cobalt:#8ca6ff; --vermilion:#ff7b6d; --leaf:#7fc48f; --gold:#d8b267; --chip:#242824; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --wall:#141614; --paper:#1b1e1b; --ink:#ecebe5; --muted:#a2a49d; --line:#2d312d;
+  --cobalt:#8ca6ff; --vermilion:#ff7b6d; --leaf:#7fc48f; --gold:#d8b267; --chip:#242824; color-scheme:dark }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.wrap{position:relative;max-width:1180px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;line-height:1.02}
+.eyebrow{font:500 11.5px/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+main{position:relative;z-index:1}
+/* niente esce dai lati (le cornici del catalogo sporgevano): su iPad la pagina non si sposta più di lato */
+main,footer{overflow-x:clip}
+
+
+/* ---------- ingresso: buio, il nome al centro e le opere che si accendono intorno ---------- */
+.hero{position:relative;height:100vh;height:100lvh;background:#000;color:#f4f1ea;overflow:hidden;display:grid;place-items:center}
+/* parete di quadri inclinata che scorre piano, colonne in direzioni alterne */
+.hero .wall{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;display:flex;justify-content:center;gap:var(--g,22px);transform:rotate(-9deg);pointer-events:none}
+.hero .col{flex:0 0 var(--cw,170px);animation:colUp var(--d,110s) linear infinite;animation-delay:var(--dl,0s);will-change:transform}
+.hero .col.dn{animation-direction:reverse}
+.hero .set{display:flex;flex-direction:column;gap:var(--g,22px);padding-bottom:var(--g,22px)}
+@keyframes colUp{to{transform:translateY(-50%)}}
+.hero .set .t{display:block;width:100%;opacity:0;transform:scale(.96);background:#222 url(img/wall.jpg) no-repeat;background-size:var(--bs) auto;
+  transition:opacity .8s ease,transform 1.2s var(--ease)}
+/* in apertura tutto nero: i quadri (già scaricati) si accendono solo quando il nome è scritto */
+.hero.lit .wall.ok .t{opacity:.62;transform:none}
+/* buio al centro per il nome, bordi sfumati in alto e in basso */
+.hero .shade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 62% 50% at 50% 52%,rgba(0,0,0,.96) 0%,rgba(0,0,0,.9) 46%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.18) 100%),
+             linear-gradient(180deg,#000 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,#000 100%)}
+.hero .center{position:relative;z-index:2;text-align:center}
+.hero h1{font:800 clamp(46px,11vw,150px)/1 var(--display);letter-spacing:-.035em;color:#f4f1ea;white-space:nowrap;margin:0;padding:0 .3em;text-wrap:nowrap}
+.hero h1.typing .ch{visibility:hidden}
+.hero h1.typing .ch.on{visibility:visible}
+.hero h1 .dot{transition:color 1.4s ease .2s}
+.hero.lit h1 .dot{color:#f2cc7c}
+.hero .above{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;margin-bottom:clamp(14px,2.2vw,26px)}
+.hero .above .eyebrow{color:rgba(244,241,234,.72)}
+.hero .below{position:absolute;left:50%;top:100%;width:min(560px,88vw);margin:clamp(20px,3vw,36px) 0 0 calc(min(560px,88vw) / -2)}
+.hero .below p{margin:0 0 26px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(244,241,234,.84)}
+.hero .cta{justify-content:center}
+.hero .btn.ghost{border-color:rgba(255,255,255,.5);color:#fff}
+.hero .fade{opacity:0;translate:0 14px;transition:opacity 1.2s ease .5s,translate 1.4s var(--ease) .5s}
+.hero.lit .fade{opacity:1;translate:0 0}
+.hero.lit .fade.d2{transition-delay:.75s}
+.hero.lit .fade.d3{transition-delay:.95s}
+.hero .scrollcue{left:50%;right:auto;opacity:0;transition:opacity 1s 1.4s}
+.hero.lit .scrollcue{opacity:1}
+@media (max-height:620px){.hero .below p{display:none}}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--body);padding:17px 26px;border-radius:2px;text-decoration:none;border:1px solid transparent;overflow:hidden;
+  transition:transform .4s var(--ease),background .3s,color .3s,border-color .3s}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);transition:transform .9s var(--ease)}
+.btn:hover::before{transform:translateX(120%)}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:#f2cc7c;color:#1b1407}
+.btn.ghost{border-color:rgba(255,255,255,.55);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn .arr{transition:transform .4s var(--ease)}.btn:hover .arr{transform:translateX(4px)}
+.btn:focus-visible,.chip:focus-visible,.work:focus-visible,.room:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.scrollcue{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:max(30px,env(safe-area-inset-bottom,0px));z-index:1;width:2px;height:84px;border-radius:2px;background:rgba(255,255,255,.38);overflow:hidden}
+.scrollcue::after{content:"";position:absolute;left:0;top:-45%;width:2px;height:45%;border-radius:2px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9);animation:cue 2.2s var(--ease) infinite}
+@keyframes cue{to{top:110%}}
+
+/* fatti */
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.facts div{background:var(--wall);padding-block:28px}
+.facts b{display:block;font:400 clamp(44px,6vw,68px)/1 var(--display)}
+.facts span{color:var(--muted);font-size:14px}
+section{padding-block:clamp(64px,10vw,120px)}
+
+/* titoli con pennellata che si disegna */
+.stroke{display:block;width:min(300px,70%);height:26px;margin-top:6px;overflow:visible}
+.stroke path{fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;opacity:.9}
+@supports (animation-timeline: view()){
+  .stroke path{animation:draw linear both;animation-timeline:view();animation-range:entry 10% cover 40%}
+  @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,72px);align-items:start}
+.intro h2,.head h2{font-size:clamp(38px,5.2vw,62px)}
+.intro p{margin:0 0 1em;max-width:62ch}
+.intro .lede::first-letter{font:400 4.2em/.8 var(--display);float:left;margin:.06em .1em 0 0;color:var(--vermilion)}
+
+/* comparsa morbida allo scroll (sempre visibile anche se il browser non anima) */
+@supports (animation-timeline: view()){
+  .rise{animation:riseIn linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
+  @keyframes riseIn{from{opacity:.25;transform:translateY(40px)}to{opacity:1;transform:none}}
+}
+
+/* sale */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px}
+.rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 24px}
+.room{display:flex;flex-direction:column;gap:10px;min-width:0;text-decoration:none}
+/* nove cornici vere, fotografate da modelli 3D: ogni opera ha sempre la sua */
+.fr0{--fimg:url(frames/oro_barocco.webp);--slice:10.881%;--k:0.13908}
+.fr1{--fimg:url(frames/oro_antico.webp);--slice:8.891%;--k:0.10814}
+.fr2{--fimg:url(frames/argento.webp);--slice:7.213%;--k:0.08429}
+.fr3{--fimg:url(frames/ebano_oro.webp);--slice:7.265%;--k:0.08500}
+.fr4{--fimg:url(frames/noce.webp);--slice:7.77%;--k:0.09200}
+.fr5{--fimg:url(frames/rovere.webp);--slice:5.357%;--k:0.06000}
+.fr6{--fimg:url(frames/bianco_galleria.webp);--slice:4.874%;--k:0.05400}
+.fr7{--fimg:url(frames/nero_sottile.webp);--slice:2.83%;--k:0.03000}
+.fr8{--fimg:url(frames/passepartout.webp);--slice:14.029%;--k:0.19500}
+.fx{position:relative;display:block;line-height:0}
+.fx::before{content:"";position:absolute;z-index:1;inset:calc(-1 * var(--fw, 0px));border:var(--fw, 0px) solid transparent;
+  border-image-source:var(--fimg);border-image-slice:var(--slice);border-image-width:var(--fw, 0px);border-image-repeat:stretch;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.28)) drop-shadow(0 2px 3px rgba(0,0,0,.25));pointer-events:none;opacity:0;transform:scale(.965);transition:opacity .5s var(--ease),transform .7s var(--ease)}
+.fx::after{content:"";position:absolute;z-index:1;inset:0;box-shadow:inset 3px 4px 7px rgba(0,0,0,.38),inset -1px -1px 2px rgba(0,0,0,.18);pointer-events:none;opacity:0;transition:opacity .5s var(--ease)}
+/* la cornice compare solo al passaggio del mouse, e solo da computer */
+@media (hover:hover) and (pointer:fine){
+.room:hover .fx::before,.room:hover .fx::after,.room:focus-visible .fx::before,.room:focus-visible .fx::after,
+.work:hover .fx::before,.work:hover .fx::after,.work:focus-visible .fx::before,.work:focus-visible .fx::after{opacity:1;transform:none}}
+.room .frame{position:relative;aspect-ratio:4/3;background:none;display:grid;place-items:center;padding:14px;max-width:100%;container-type:size;transition:background .5s var(--ease)}
+.room .frame .fx{width:fit-content;transition:transform .7s var(--ease)}
+.room .frame img{display:block;max-width:100cqw;max-height:100cqh;width:auto;height:auto;box-shadow:0 2px 0 rgba(0,0,0,.06),0 10px 24px rgba(0,0,0,.2)}
+.room:hover .frame .fx{transform:translateY(-5px)}
+
+.room h3{font-size:27px;transition:color .4s}
+.room:hover h3{color:var(--vermilion)}
+.room p{margin:0;font-size:15px;color:var(--muted)}
+.room .n{font:500 11.5px var(--mono);color:var(--gold);letter-spacing:.1em}
+
+/* catalogo */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.chip{font:500 14px var(--body);padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .3s var(--ease),color .3s,border-color .3s,transform .3s var(--ease)}
+.chip:hover{transform:translateY(-1px);border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--wall);border-color:var(--ink)}
+.grid{columns:4 220px;column-gap:56px}
+.work{break-inside:avoid;margin:0 0 34px;display:block;width:100%;text-align:left;border:0;padding:0;background:none;color:inherit;cursor:zoom-in;
+  animation:tileIn .8s var(--ease) both;animation-delay:calc(var(--i,0) * 22ms)}
+@keyframes tileIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.work .im{display:block;width:100%;transition:transform .5s var(--ease)}
+.work .clip{display:block;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.14);transition:box-shadow .5s var(--ease)}
+.work img{display:block;width:100%;height:auto;background:none;transition:transform .9s var(--ease)}
+.work:hover .im{transform:translateY(-4px)}
+.work:hover .clip{box-shadow:none}
+.work:hover img{transform:scale(1.05)}
+.work .tt{display:block;margin-top:44px;font:italic 400 22px/1.15 var(--display);color:var(--ink);text-wrap:balance}
+.work small{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font:400 12.5px var(--mono);color:var(--muted)}
+
+/* visita */
+.visit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.visit figure{margin:0;overflow:hidden}
+.visit img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;transition:transform 1.4s var(--ease)}
+.visit figure:hover img{transform:scale(1.05)}
+.steps{display:grid;gap:14px;margin:24px 0 30px;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center}
+.steps svg{width:44px;height:44px}
+.visit .btn.primary{background:var(--ink);color:var(--wall)}
+.note{font-size:14px;color:var(--muted)}
+
+footer{position:relative;z-index:1;border-top:1px solid var(--line);padding-block:36px 52px;font-size:14px;color:var(--muted)}
+footer p{margin:.3em 0;max-width:80ch}
+
+/* lightbox */
+#lb{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:1fr auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));color:#f0eee8;
+  background:rgba(10,11,10,0);backdrop-filter:blur(0);transition:background .5s var(--ease),backdrop-filter .5s var(--ease)}
+#lb.open{background:rgba(10,11,10,.93);backdrop-filter:blur(6px)}
+#lb .stagebox{position:relative;min-height:0;display:grid;place-items:center}
+#lbf{transform-origin:0 0}
+#lbf::before,#lbf::after{opacity:1;transform:none}
+#lbf::before{filter:drop-shadow(0 30px 50px rgba(0,0,0,.6)) drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+#lbImg{display:block;max-width:min(78vw,1100px);max-height:calc(100vh - 230px);object-fit:contain}
+#lb .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding-top:16px;opacity:0;transform:translateY(10px);transition:opacity .5s .15s var(--ease),transform .5s .15s var(--ease)}
+#lb.open .bar{opacity:1;transform:none}
+#lb .bar b{font:italic 400 30px var(--display)}
+#lb .bar span{font:400 13px var(--mono);color:#b9b6ac;margin-left:10px}
+#lb button{font:500 14px var(--body);color:#f0eee8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);padding:10px 16px;border-radius:999px;cursor:pointer;transition:background .25s}
+#lb button:hover{background:rgba(255,255,255,.18)}
+
+/* transizione verso il museo */
+#veil{position:fixed;inset:0;z-index:30;pointer-events:none;background:#100f0d;clip-path:circle(0% at var(--vx,50%) var(--vy,50%));transition:clip-path .9s var(--ease)}
+#veil.go{clip-path:circle(150% at var(--vx,50%) var(--vy,50%))}
+#veil span{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(30px,5vw,54px) var(--display);color:#f2cc7c;opacity:0;transition:opacity .5s .5s}
+#veil.go span{opacity:1}
+
+/* ---------- sfondo materico: intonaco grezzo con macchie di colore dalla tavolozza del nonno ---------- */
+:root{--wall:#f3ebdc; --blot:.4; --grain-op:.6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wall:#191613; --blot:.45; --grain-op:.5}}
+:root[data-theme="dark"]{--wall:#191613; --blot:.45; --grain-op:.5}
+body{background:var(--wall)}
+/* altezza fissa (lvh = viewport grande): su iPad/iPhone la barra di Safari che entra ed esce
+   durante lo scorrimento non ridimensiona lo sfondo, che quindi non salta e non viene ridisegnato */
+body::before,body::after{content:"";position:fixed;left:0;top:-80px;width:100%;height:calc(100vh + 160px);height:calc(100lvh + 160px);pointer-events:none;z-index:0;backface-visibility:hidden;will-change:transform}
+/* macchie di colore a bordi sfrangiati, come colpi di pennello diluiti sull'intonaco */
+body::before{opacity:var(--blot);background:url(img/bg-blot.webp) center/cover no-repeat;animation:drift 70s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.15)}to{transform:translate3d(2.5vmax,-1.5vmax,0) rotate(2deg) scale(1.22)}}
+/* su touch lo sfondo resta fermo: l'animazione costringeva Safari a ridisegnare i filtri mentre si scorre */
+@media (hover:none),(pointer:coarse){body::before{animation:none;transform:scale(1.15) translateZ(0)}body::after{transform:translateZ(0)}}
+/* materia: intonaco in rilievo (luce radente) + grana della tela */
+body::after{opacity:var(--grain-op);mix-blend-mode:multiply;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .24  0 0 0 0 .18  0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"), url(img/bg-paper.webp);background-size:220px 220px, 700px 700px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body::after{mix-blend-mode:overlay}}
+:root[data-theme="dark"] body::after{mix-blend-mode:overlay}
+.facts{background:none;gap:0}
+.facts div{background:none;padding-inline:4px}
+.facts div+div{border-left:1px solid color-mix(in srgb, var(--ink) 18%, transparent);padding-left:22px}
+@media (max-width:520px){.facts div+div{border-left:0;border-top:1px solid color-mix(in srgb, var(--ink) 18%, transparent);padding-left:4px}}
+footer{position:relative;z-index:1}
+
+@media (max-width:900px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.intro,.visit{grid-template-columns:1fr}}
+@media (max-width:520px){.facts{grid-template-columns:1fr}.hero img{height:78vh}.grid{columns:2 140px}}
+/* iPad e iPhone: nessuna cornice, nemmeno nella vista ingrandita */
+@media (hover:none),(pointer:coarse){.fx::before,.fx::after,#lbf::before,#lbf::after{display:none!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
+/* ---------- pulsanti: pillole dorate con icona, lucentezza al passaggio, "affondo" al tocco ---------- */
+.btn{border-radius:999px;padding:8px 10px 8px 26px;min-height:54px;letter-spacing:.02em;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .4s var(--ease),box-shadow .3s,background .3s,color .3s,border-color .3s;-webkit-tap-highlight-color:transparent}
+.btn.primary{background:linear-gradient(135deg,#f8e4a8,#d9ae55 48%,#f3d993);color:#1b1407;box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(120,80,20,.25)}
+.btn.primary:hover{box-shadow:0 16px 36px rgba(0,0,0,.34),0 0 34px rgba(242,204,124,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn .arr{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#1b1407;color:#f2cc7c}
+.btn .arr svg{width:18px;height:18px}
+.btn:hover .arr{transform:translateX(3px) rotate(-8deg)}
+.btn.ghost{padding:8px 26px;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.16);border-color:#fff}
+.btn:active,.ib:active,.chip:active{transform:scale(.94);transition-duration:.12s}
+.visit .btn.primary{background:linear-gradient(135deg,#2a2a27,#111210);color:#f6efe0;box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)}
+.visit .btn.primary .arr{background:#f2cc7c;color:#1b1407}
+#lb .ib{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;color:#f3efe6;cursor:pointer;
+  background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.18),rgba(255,255,255,.03) 62%),rgba(22,20,17,.6);border:1px solid rgba(242,204,124,.5);
+  box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .35s var(--ease),border-color .3s,box-shadow .3s}
+#lb .ib svg{width:20px;height:20px;transition:transform .4s var(--ease)}
+#lb .ib:hover,#lb .ib:focus-visible{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.22),rgba(255,255,255,.05) 62%),rgba(22,20,17,.7);border-color:#f2cc7c;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px rgba(242,204,124,.15),0 0 26px rgba(242,204,124,.35);outline:none}
+#lb .ib.prev:hover svg{transform:translateX(-3px)} #lb .ib.next:hover svg{transform:translateX(3px)} #lb .ib.x:hover svg{transform:rotate(90deg)}
+.chip{transition:background .3s var(--ease),color .3s,border-color .3s,transform .3s var(--ease),box-shadow .3s}
+.chip[aria-pressed="true"]{box-shadow:0 6px 16px rgba(0,0,0,.2)}
+/* ---------- tipografia: DM Sans (come la presentazione Moray) ---------- */
+h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.98}
+.hero h1 .w:nth-child(2) span{font-style:normal}
+.work .tt,#lb .bar b{font-style:normal;font-weight:700;letter-spacing:-.02em}
+.intro .lede::first-letter{font-weight:800}
+.eyebrow,.room .n{font-weight:700}
+.work small,#lb .bar span{letter-spacing:0}
+#veil span{font-weight:800;letter-spacing:-.03em}
+
+/* ---------- intro: finché il nome si scrive, la pagina è ferma ---------- */
+html.introOn{overflow:hidden}
+html.introOn main *,html.introOn body::before,html.introOn body::after{animation-play-state:paused!important}
+html.introOn #brush{opacity:0}
+
+/* ---------- pulsanti: etichetta in maiuscoletto + cerchio con la freccia ---------- */
+.btn{gap:16px;padding:4px 0;background:none!important;border:0!important;border-radius:0;font:700 12.5px/1 var(--body);letter-spacing:.17em;text-transform:uppercase;color:inherit;overflow:visible}
+.btn::before{display:none}
+.btn,.btn.primary,.btn.ghost,.btn:hover{box-shadow:none!important}
+.btn:hover{transform:none}
+.btn .lbl{position:relative;padding-block:6px}
+.btn .lbl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;opacity:.6;transform:scaleX(0);transform-origin:left;transition:transform .55s var(--ease)}
+.btn:hover .lbl::after,.btn:focus-visible .lbl::after{transform:scaleX(1)}
+.btn .arr{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid rgba(242,204,124,.65);color:#f2cc7c;
+  transition:transform .5s var(--ease),background .35s,color .35s,box-shadow .35s}
+.btn .arr svg{width:20px;height:20px}
+.btn.primary{color:#f4f1ea}
+.btn.primary .arr{background:#f2cc7c;border-color:#f2cc7c;color:#1b1407}
+.btn:hover .arr{transform:translateX(5px);box-shadow:0 0 0 6px rgba(242,204,124,.14),0 0 28px rgba(242,204,124,.35)}
+.btn.ghost:hover .arr{background:rgba(242,204,124,.12)}
+.btn.down:hover .arr{transform:translateY(4px)}
+.hero .cta{gap:22px 40px}
+.visit .btn,.visit .btn.primary{color:var(--ink);box-shadow:none}
+.visit .btn .arr{border-color:var(--gold)}
+
+/* ---------- la pennellata che attraversa la pagina ---------- */
+.stroke{visibility:hidden}
+main>.wrap{z-index:1}
+#brush{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;overflow:visible;transition:opacity 1.2s ease}
+#brush .rib{fill:url(#brushG)}
+#brush .st{fill:none;stroke-width:1.4px;stroke-linecap:round;stroke-linejoin:round}
+#brush .dk{stroke:rgba(0,0,0,.2)}
+#brush .lt{stroke:rgba(255,255,255,.28)}
+/* niente barra di scorrimento: il sito scorre lo stesso, ma la pagina non si sposta quando compare */
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+/* la parete di quadri scorre lenta anche con "Riduci movimento" attivo su iPhone/iPad */
+@media (prefers-reduced-motion: reduce){.hero .col{animation:colUp var(--d,110s) linear var(--dl,0s) infinite!important}.hero .col.dn{animation-direction:reverse!important}}
+/* pulsante del museo sempre a portata di mano, dopo l'apertura */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:12px;padding:7px 7px 7px 20px;border-radius:999px;background:rgba(24,22,19,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f4f1ea;text-decoration:none;font:600 12px/1 var(--body);letter-spacing:.17em;text-transform:uppercase;box-shadow:0 12px 32px rgba(0,0,0,.22);opacity:0;translate:0 18px;pointer-events:none;transition:opacity .5s var(--ease),translate .6s var(--ease)}
+.fab .arr{width:40px;height:40px;border-radius:50%;background:#f2cc7c;color:#1b1c1a;display:grid;place-items:center;transition:transform .4s var(--ease)}
+.fab .arr svg{width:18px;height:18px}
+.fab:hover .arr{transform:translateX(3px)}
+html.pastHero .fab{opacity:1;translate:0 0;pointer-events:auto}
+/* il buio si dissolve: la parte nera resta ferma mentre si scorre e si trasforma sul posto */
+.pin{position:relative;height:calc(100lvh + 85svh)}
+.hero .scrollcue{bottom:calc(max(30px,env(safe-area-inset-bottom,0px)) + 100lvh - 100svh)}
+.hero{position:sticky;top:0;z-index:1;background:transparent;--p:0;--q:0;--e:1}
+.hero .dark{position:absolute;inset:0;background:#000;opacity:calc(1 - var(--q));pointer-events:none}
+.hero .wall{will-change:transform,opacity;opacity:calc(1 - var(--q));transform:rotate(calc(-9deg + 7deg * var(--q))) scale(calc(1 + .45 * var(--q)))}
+.hero .shade{opacity:calc(1 - var(--q))}
+.hero h1{color:color-mix(in srgb,#f4f1ea,var(--ink) calc(var(--q) * 100%))}
+.hero .above,.hero .below{opacity:var(--e);translate:0 calc((1 - var(--e)) * -36px)}
+.hero.lit .scrollcue{opacity:var(--e);transition:opacity .2s}
+html.measure .rise,html.measure .work,html.measure .work *{animation:none!important;transition:none!important}
+/* app aggiunta alla schermata Home: lì le unità "lvh/svh" di Safari non corrispondono allo schermo visibile,
+   quindi l'altezza viene dalla finestra vera (--vh, impostata dallo script) e il nome resta al centro */
+@media (display-mode: standalone){.hero{height:100dvh}.pin{height:185dvh}.hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}}
+html.app .hero{height:var(--vh,100dvh)}
+html.app .pin{height:calc(var(--vh,100dvh) * 1.85)}
+html.app .hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}
+/* quadri che si svelano con una pennellata quando arrivano sullo schermo */
+/* vista ingrandita: si sfoglia col dito, e trascinando in giù si chiude */
+#lb .stagebox{touch-action:none;cursor:grab}
+#lb .stagebox:active{cursor:grabbing}
+</style>
+<main>
+<div class="pin">
+<header class="hero">
+  <div class="dark" aria-hidden="true"></div>
+  <div class="wall" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="center">
+    <h1 aria-label="Sergio Masi">Sergio Masi<span class="dot">.</span></h1>
+  </div>
+  <div class="scrollcue" aria-hidden="true"></div>
+</header>
+</div>
+<a class="fab go-museo" href="museo.html" aria-label="Entra nel museo 3D"><span>Museo 3D</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+<script>
+/* intro: a ogni apertura (o refresh) il nome si scrive lettera per lettera, esattamente dove resta;
+   dopo il punto le opere si accendono intorno nel buio */
+(() => {
+  const hero = document.querySelector('.hero'), h1 = hero.querySelector('h1'), root = document.documentElement;
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+    root.classList.add('app');
+    const vh = () => root.style.setProperty('--vh', innerHeight + 'px'); vh();
+    addEventListener('resize', vh); addEventListener('orientationchange', () => setTimeout(vh, 300));
+  }
+  // parete di quadri: colonne di opere scelte a caso, ogni colonna ripetuta due volte per scorrere senza fine
+  const wall = hero.querySelector('.wall');
+  // tutti i quadri sono in un'unica immagine leggera (img/wall.jpg, ~550 KB): un solo download e si accendono tutti insieme
+  const AW = 140, AT = {'101':[1278,0,140,117],'102':[1420,0,140,168],'103':[1562,0,140,170],'104':[426,118,140,169],'105':[568,119,140,168],'107':[568,1093,140,168],'108':[710,119,140,118],'109':[1278,119,140,116],'110':[1136,458,140,119],'111':[1136,120,140,167],'112':[852,169,140,169],'113':[994,169,140,168],'114':[142,170,140,173],'115':[852,459,140,169],'116':[284,170,140,169],'117':[994,459,140,117],'118':[1420,170,140,167],'119':[0,460,140,126],'120':[284,460,140,119],'121':[710,1095,140,118],'122':[1136,1115,140,115],'123':[1562,461,140,117],'124':[142,466,140,116],'125':[710,476,140,168],'126':[1278,1180,140,118],'127':[0,171,140,167],'128':[0,1181,140,112],'129':[284,1187,140,117],'132':[1420,1188,140,121],'133':[1278,528,140,118],'135':[568,530,140,117],'136':[1420,577,140,118],'137':[1562,291,140,168],'138':[994,578,140,167],'139':[1136,579,140,118],'140':[1562,580,140,117],'141':[284,581,140,116],'142':[426,582,140,167],'143':[142,584,140,118],'144':[0,588,140,118],'145':[852,630,140,117],'146':[1562,172,140,117],'147':[1278,237,140,170],'149':[994,339,140,118],'151':[710,646,140,117],'152':[426,1064,140,139],'153':[994,1263,140,85],'157':[284,871,140,176],'170':[1278,648,140,140],'171':[568,649,140,172],'174':[1562,1197,140,114],'176':[1278,1074,140,104],'177':[1278,913,140,159],'178':[710,926,140,167],'179':[0,1083,140,96],'181':[142,1089,140,185],'183':[994,874,140,179],'184':[1136,1232,140,98],'082':[0,0,140,169],'087':[142,0,140,168],'088':[284,0,140,168],'091':[426,0,140,116],'092':[568,0,140,117],'093':[710,0,140,117],'097':[852,0,140,167],'098':[994,0,140,167],'099':[1136,0,140,118],'079':[710,239,140,116],'080':[426,289,140,119],'085':[568,289,140,118],'095':[1136,289,140,167],'048':[1420,339,140,116],'049':[0,340,140,118],'081':[852,340,140,117],'083':[284,341,140,117],'084':[142,345,140,119],'086':[710,357,140,117],'089':[568,409,140,119],'090':[1278,409,140,117],'094':[426,410,140,170],'096':[1420,457,140,118],'028':[1420,697,140,171],'046':[284,699,140,170],'047':[1136,699,140,169],'030':[1562,699,140,126],'031':[142,704,140,91],'034':[0,708,140,137],'036':[994,747,140,125],'037':[852,749,140,114],'038':[426,751,140,204],'039':[710,765,140,159],'040':[1278,790,140,121],'041':[142,797,140,171],'057':[568,823,140,116],'059':[1562,827,140,189],'061':[0,847,140,120],'062':[852,865,140,172],'064':[1136,870,140,243],'070':[1420,870,140,58],'032':[1420,930,140,113],'042':[568,941,140,150],'050':[426,957,140,105],'054':[0,969,140,112],'060':[142,970,140,117],'066':[1562,1018,140,177],'067':[852,1039,140,178],'068':[1420,1045,140,141],'071':[284,1049,140,136],'072':[994,1055,140,206],'055':[426,1205,140,107],'063':[710,1215,140,177],'065':[852,1219,140,159],'073':[568,1263,140,85]};
+  {
+    const ids = Object.keys(AT), d = { meta: Object.fromEntries(ids.map(id => [id, [AT[id][2], AT[id][3]]])) };
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const W = innerWidth, cw = Math.round(Math.min(210, Math.max(118, W / 6.4))), g = Math.round(cw * .14);
+    const n = Math.ceil(Math.max(W, innerHeight) * 1.5 / (cw + g)) + 1;
+    const sc = cw / AW;
+    wall.style.setProperty('--cw', cw + 'px'); wall.style.setProperty('--g', g + 'px'); wall.style.setProperty('--bs', (1704 * sc).toFixed(1) + 'px');
+    let k = 0;
+    for (let c = 0; c < n; c++) {
+      const col = document.createElement('div'); col.className = 'col' + (c % 2 ? ' dn' : '');
+      const pick = [], need = Math.max(W, innerHeight) * 1.5 * 1.15; // altezza della parete, con margine
+      let h = 0; while (h < need || pick.length < 4) { const id = ids[k++ % ids.length]; pick.push(id); h += cw * d.meta[id][1] / d.meta[id][0] + g; }
+      // stessa velocità su ogni schermo (pixel al secondo): sul telefono le colonne sono più corte e prima sembravano ferme
+      const dur = h / (20 + Math.random() * 12); col.style.setProperty('--d', dur.toFixed(1) + 's'); col.style.setProperty('--dl', (-Math.random() * dur).toFixed(1) + 's');
+      for (let s = 0; s < 2; s++) {
+        const set = document.createElement('div'); set.className = 'set';
+        for (const id of pick) {
+          const [x, y, w, h] = AT[id], t = document.createElement('i'); t.className = 't';
+          t.style.cssText = `height:${(h * sc).toFixed(1)}px;background-position:${(-x * sc).toFixed(1)}px ${(-y * sc).toFixed(1)}px;transition-delay:${(Math.random() * .3).toFixed(2)}s`;
+          set.appendChild(t);
+        }
+        col.appendChild(set);
+      }
+      wall.appendChild(col);
+    }
+    const im = new Image(); im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => wall.classList.add('ok')); im.src = 'img/wall.jpg';
+  }
+
+  // scorrimento: 0 = tutto buio, 1 = buio sparito
+  const pin = hero.parentElement; let pr = 0;
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function prog() {
+    pr = 0; const E = pin.offsetHeight - hero.offsetHeight; if (E <= 0) return;
+    const p = Math.max(0, Math.min(1, -pin.getBoundingClientRect().top / E));
+    root.classList.toggle('pastHero', p > .8); hero.style.setProperty('--p', p.toFixed(4)); hero.style.setProperty('--q', ss(.08, .92, p).toFixed(4)); hero.style.setProperty('--e', (1 - ss(0, .38, p)).toFixed(4));
+  }
+  const onScroll = () => { if (!pr) pr = requestAnimationFrame(prog); };
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); prog();
+
+  // lettere del nome
+  const chars = [];
+  h1.textContent = '';
+  for (const ch of 'Sergio Masi.') {
+    if (ch === ' ') { h1.appendChild(document.createTextNode(' ')); continue; }
+    const s = document.createElement('span'); s.className = 'ch' + (ch === '.' ? ' dot' : ''); s.textContent = ch;
+    s.setAttribute('aria-hidden', 'true'); h1.appendChild(s); chars.push(s);
+  }
+  let done = false; const timers = [], later = (f, ms) => timers.push(setTimeout(f, ms));
+  function reveal() {
+    if (done) return; done = true; timers.forEach(clearTimeout);
+    chars.forEach(c => c.classList.add('on')); h1.classList.remove('typing');
+    root.classList.remove('introOn'); hero.classList.add('lit');
+    dispatchEvent(new Event('intro:done'));
+  }
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  let ref = null; try { ref = document.referrer && new URL(document.referrer); } catch (e) {}
+  // niente intro quando si torna indietro dal museo o da un'altra pagina del sito: solo apertura o refresh
+  if (nav.type === 'back_forward' || (nav.type === 'navigate' && ref && ref.origin === location.origin) ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return; }
+  root.classList.add('introOn'); h1.classList.add('typing');
+  function type() {
+    let t = 300;
+    chars.forEach((c, i) => {
+      if (i === chars.length - 1) t += 700; // il punto si fa aspettare
+      later(() => c.classList.add('on'), t);
+      t += (i === 5 ? 190 : 0) + 120 + Math.random() * 60; // dopo "Sergio" lo spazio
+    });
+    later(reveal, t + 300);
+  }
+  addEventListener('pointerdown', reveal, { once: true });
+  addEventListener('keydown', reveal, { once: true });
+  setTimeout(reveal, 9000); // rete lenta o errori: mai bloccati sul nero
+  const go = () => requestAnimationFrame(type);
+  if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('800 100px "DM Sans"'), new Promise(r => setTimeout(r, 900))]).then(go, go); else go();
+})();
+</script>
+
+<div class="wrap">
+  <section class="intro">
+    <div class="rise">
+      <div class="eyebrow">La mostra</div>
+      <h2>Una vita passata tra pennelli, colori e materiali di recupero.</h2>
+      <svg class="stroke" viewBox="0 0 300 26" aria-hidden="true"><path pathLength="1" d="M4 16 C 60 6, 120 22, 180 12 S 270 8, 296 14" stroke="var(--vermilion)"/></svg>
+    </div>
+    <div class="rise">
+      <p class="lede">Le fotografie dei quadri, scattate nello studio sul cavalletto, sono state raddrizzate e ritagliate una per una e poi appese in un museo immaginario, costruito come le grandi gallerie dell'Ottocento: pareti di tessuto, lucernari, parquet a spina di pesce, cornici dorate.</p>
+      <p>Le opere sono raggruppate per affinità: le figure fiorite, il serraglio di animali blu, i ritmi ottici, le superfici materiche, i fondi rossi. Tre tele di grande formato hanno ciascuna una sala tutta per sé.</p>
+    </div>
+  </section>
+
+  <section id="sale">
+    <div class="head rise"><div><div class="eyebrow">Percorso</div><h2>Le sale</h2>
+      <svg class="stroke" viewBox="0 0 300 26" aria-hidden="true"><path pathLength="1" d="M4 12 C 70 22, 140 4, 200 14 S 280 18, 296 10" stroke="var(--cobalt)"/></svg></div></div>
+    <div class="rooms" id="rooms"></div>
+  </section>
+
+  <section id="catalogo">
+    <div class="head rise"><div><div class="eyebrow">Inventario</div><h2>Catalogo delle opere</h2>
+      <svg class="stroke" viewBox="0 0 300 26" aria-hidden="true"><path pathLength="1" d="M4 14 C 50 4, 110 20, 170 12 S 260 6, 296 16" stroke="var(--leaf)"/></svg></div><span class="note" id="count"></span></div>
+    <div class="filters" id="filters" role="group" aria-label="Filtra per sala"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="visita" class="visit">
+    <figure class="rise"><img src="img/blu.jpg" alt="La sala del Serraglio con le pareti di tessuto rosso" loading="lazy"></figure>
+    <div class="rise">
+      <div class="eyebrow">Come si visita</div>
+      <h2 style="font-size:clamp(36px,4.6vw,56px)">Il museo in 3D</h2>
+      <ol class="steps">
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="var(--gold)" stroke-width="1.5"/><circle cx="22" cy="15" r="7" fill="var(--ink)"/></svg><span><b>Come in un videogioco:</b> trascina nella metà sinistra dello schermo per camminare (compare un cerchio), nella metà destra per guardarti intorno. Su iPad puoi usare due dita insieme.</span></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="8" y="7" width="26" height="20" fill="none" stroke="var(--gold)" stroke-width="1.5"/><path d="M24 22l7 15 3-6 6-3z" fill="var(--ink)"/></svg><span><b>Clicca un quadro</b> per avvicinarti; le frecce sfogliano la sala.</span></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="31" rx="16" ry="6" fill="none" stroke="var(--gold)" stroke-width="1.5"/><circle cx="22" cy="31" r="3" fill="var(--ink)"/><path d="M22 8v16" stroke="var(--ink)" stroke-width="1.5"/></svg><span><b>Clicca il pavimento</b> e ci arrivi da solo. Da tastiera: W A S D, Shift per correre, Spazio per saltare.</span></li>
+      </ol>
+      <a class="btn primary go-museo" href="museo.html"><span class="lbl">Entra nel museo 3D</span><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      <p class="note">Funziona da computer e da iPad. Il primo ingresso scarica circa 110 MB.</p>
+    </div>
+  </section>
+</div>
+</main>
+<script>
+/* una sola pennellata nasce dal punto di "Sergio Masi." e, mentre si scorre, scende nello sfondo,
+   passa sotto ogni titolo sottolineandolo e prosegue fino in fondo alla pagina.
+   Non è una linea di spessore fisso: è una striscia disegnata punto per punto, che si allarga e si
+   stringe, con i bordi irregolari e le righe delle setole, come una pennellata vera. */
+(() => {
+  const main = document.querySelector('main'), root = document.documentElement, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.id = 'brush'; svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = '<defs><linearGradient id="brushG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient></defs>' +
+    '<g class="done"></g><g class="live"><path class="rib"/><path class="st dk"/><path class="st lt"/></g>';
+  main.appendChild(svg);
+  const grad = svg.querySelector('#brushG'), gDone = svg.querySelector('.done'), live = svg.querySelectorAll('.live path');
+  const STEP = 3, CH = 50, SEED = Math.random() * 4294967296 >>> 0;
+  // numeri "casuali" ripetibili: se la pennellata va ricalcolata, resta identica e non salta
+  const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  let R = rng(SEED);
+  const ph = Array.from({ length: 12 }, () => [R() * 6.28, R() * 6.28, R() * 6.28]);
+  const nz = (s, p) => Math.sin(s * .011 + p[0]) * .5 + Math.sin(s * .027 + p[1]) * .3 + Math.sin(s * .067 + p[2]) * .2;
+  const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  let P = [], ymax = [], N = 0, W0 = 12, ys0 = 0, pinEnd = 0, top = 0, cur = 0, goal = 0, shown = -1, doneN = 0, raf = 0;
+
+  // curva morbida che passa esattamente per i punti dati (Catmull-Rom centripeta: niente anse o riccioli)
+  function spline(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const d = (a, b) => Math.max(1e-3, Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)));
+      const t0 = 0, t1 = t0 + d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3);
+      const L = (a, b, ta, tb, t) => ({ x: (tb - t) / (tb - ta) * a.x + (t - ta) / (tb - ta) * b.x, y: (tb - t) / (tb - ta) * a.y + (t - ta) / (tb - ta) * b.y });
+      const n = Math.max(8, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2));
+      for (let k = 0; k < n; k++) {
+        const t = t1 + (t2 - t1) * k / n;
+        const A1 = L(p0, p1, t0, t1, t), A2 = L(p1, p2, t1, t2, t), A3 = L(p2, p3, t2, t3, t);
+        const B1 = L(A1, A2, t0, t2, t), B2 = L(A2, A3, t1, t3, t);
+        out.push(L(B1, B2, t1, t2, t));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  // stessi punti a distanza costante lungo la curva
+  function resample(pts) {
+    const out = [{ x: pts[0].x, y: pts[0].y }]; let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      let a = pts[i - 1]; const b = pts[i]; let seg = Math.hypot(b.x - a.x, b.y - a.y);
+      while (acc + seg >= STEP) {
+        const t = (STEP - acc) / seg; a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        out.push(a); seg = Math.hypot(b.x - a.x, b.y - a.y); acc = 0;
+      }
+      acc += seg;
+    }
+    return out;
+  }
+  // centro e raggio esatti del pallino del punto (l'inchiostro, non la casella della lettera)
+  function dotGeom(dot) {
+    const k = parseFloat(getComputedStyle(dot).fontSize) / 100, cv = document.createElement('canvas').getContext('2d');
+    cv.font = '800 100px "DM Sans", system-ui, sans-serif';
+    const m = cv.measureText('.'), pr = document.createElement('i');
+    pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; dot.after(pr);
+    const base = pr.getBoundingClientRect().top; pr.remove();
+    let x0 = -m.actualBoundingBoxLeft, x1 = m.actualBoundingBoxRight, up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent;
+    if (!(x1 - x0 > 0) || !(up + dn > 0)) { x0 = 6; x1 = 20; up = 14; dn = 0; }
+    const r = dot.getBoundingClientRect();
+    return { x: r.left + (x0 + x1) / 2 * k, y: base - (up - dn) / 2 * k, r: Math.min(x1 - x0, up + dn) / 2 * k };
+  }
+
+  function build() {
+    const dot = document.querySelector('.hero h1 .dot'); if (!dot) return;
+    root.classList.add('measure'); // misure senza le animazioni di comparsa
+    const mr = main.getBoundingClientRect(), X = x => x - mr.left, Y = y => y - mr.top;
+    const W = main.clientWidth, H = main.scrollHeight, cs = getComputedStyle(root);
+    // la parte nera resta ferma per un tratto: la pennellata parte dal punto quando il buio è sparito
+    const hero = dot.closest('.hero'), pin = hero.parentElement, hr = hero.getBoundingClientRect(), pnr = pin.getBoundingClientRect();
+    const E = pin.classList.contains('pin') ? pin.offsetHeight - hero.offsetHeight : 0;
+    const g = dotGeom(dot), start = { x: X(g.x), y: Y(pnr.top) + E + (g.y - hr.top) };
+    pinEnd = pnr.top + scrollY + E;
+    W0 = Math.max(9, Math.min(17, W * .012)); R = rng(SEED + 1);
+    // sotto ogni titolo: dall'inizio alla fine dell'ultima riga, appena sotto le lettere
+    const marks = [...main.querySelectorAll('.wrap h2')].map(h => {
+      const rg = document.createRange(); rg.selectNodeContents(h);
+      const rs = [...rg.getClientRects()].filter(r => r.width > 2), r = rs[rs.length - 1];
+      const fs = parseFloat(getComputedStyle(h).fontSize);
+      return { el: h, x0: X(r.left) - fs * .08, x1: X(r.right) + fs * .12, y: Y(r.bottom) + fs * .06 };
+    }).filter(m => m.y > start.y + 80);
+    // catalogo: le opere sono in colonne; tra una colonna e l'altra c'è sempre un corridoio vuoto.
+    // La pennellata scende lì dentro (così si vede sempre) e ogni tanto passa sotto un quadro,
+    // sottolineandolo, per spostarsi nel corridoio accanto.
+    const cat = [];
+    const grid = document.getElementById('grid');
+    if (grid) {
+      const ims = [...grid.querySelectorAll('.work .im')].map(e => { const r = e.getBoundingClientRect(); return { l: X(r.left), r: X(r.right), b: Y(r.bottom) }; }).filter(o => o.r > o.l);
+      const lefts = [...new Set(ims.map(o => Math.round(o.l)))].sort((a, b) => a - b);
+      if (lefts.length) {
+        const cols = lefts.map(l => ims.filter(o => Math.abs(o.l - l) < 2).sort((a, b) => a.b - b.b));
+        const gr = grid.getBoundingClientRect();
+        const lanes = [Math.max(6, X(gr.left) / 2)];
+        for (let i = 0; i < cols.length - 1; i++) lanes.push((cols[i][0].r + cols[i + 1][0].l) / 2);
+        lanes.push(Math.min(W - 6, (X(gr.right) + W) / 2));
+        // con almeno due corridoi interni non uso i bordi dello schermo
+        if (lanes.length > 3) cat.push({ lanes: lanes.slice(1, -1), cols: cols.slice(1, -1), top: Y(gr.top), bottom: Math.max(...ims.map(o => o.b)) });
+        else cat.push({ lanes, cols, top: Y(gr.top), bottom: Math.max(...ims.map(o => o.b)) });
+      }
+    }
+    const WEAVE = false, unders = []; // tratti più larghi: titoli e quadri sottolineati
+    root.classList.remove('measure');
+    const footer = document.querySelector('footer');
+    const endY = (footer ? footer.getBoundingClientRect().bottom - mr.top : H) - 40;
+    // percorso: scende lungo un margine, entra in orizzontale sotto il titolo, lo sottolinea tutto
+    // ed esce dalla parte opposta, poi scende lungo l'altro margine (lati alterni, niente tornanti)
+    const c0 = main.querySelector('.wrap'), cl = c0 ? X(c0.getBoundingClientRect().left) + parseFloat(getComputedStyle(c0).paddingLeft) : 16;
+    const mg = Math.max(6, Math.min(W * .04, cl / 2)), pts = [start, { x: start.x + g.r * 2, y: start.y + g.r * 3.2 }];
+    let fromRight = start.x > W / 2, prev = { x: start.x, y: start.y + g.r * 3.2 };
+    for (const m of marks) {
+      const sx = fromRight ? W - mg : mg, dy = m.y - prev.y;
+      const a = fromRight ? m.x1 : m.x0, b = fromRight ? m.x0 : m.x1, dir = fromRight ? -1 : 1;
+      if (!m.cont) pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: m.y - Math.min(160, dy * .3) });
+      pts.push({ x: a - dir * Math.min(90, Math.abs(sx - a) * .5), y: m.y - 4 }, { x: a, y: m.y }, { x: (a + b) / 2, y: m.y + 2 }, { x: b, y: m.y - 1 });
+      unders.push(m);
+      prev = { x: b, y: m.y }; fromRight = !fromRight;
+      // niente zig-zag tra le opere: nel catalogo la pennellata scende lungo il margine (per riattivarlo: WEAVE = true)
+      const C = WEAVE && m.el && m.el.closest('#catalogo') && cat[0];
+      if (!C) { pts.push({ x: Math.max(mg, Math.min(W - mg, b + dir * 60)), y: m.y + 20 }); continue; }
+      // dentro il catalogo
+      const vh = innerHeight; let li = 0, best = 1e9;
+      C.lanes.forEach((x, i) => { const d = Math.abs(x - b); if (d < best) { best = d; li = i; } });
+      if (li === 0 && C.lanes.length > 2) li = 1; if (li === C.lanes.length - 1 && C.lanes.length > 2) li--;
+      let y = Math.max(m.y + 60, C.top - 20), ldir = li > C.lanes.length / 2 - 1 ? -1 : 1;
+      pts.push({ x: C.lanes[li], y: y });
+      for (let n = 0; n < 200; n++) {
+        if (li + ldir < 0 || li + ldir > C.lanes.length - 1) ldir = -ldir;
+        const col = C.cols[ldir > 0 ? li : li - 1]; if (!col) break;
+        const edge = li === 0 || li === C.lanes.length - 1; // sul bordo dello schermo ci resta il meno possibile
+        const want = y + vh * (edge ? .16 : .5), cand = col.filter(o => o.b > y + vh * (edge ? .08 : .3) && o.b < C.bottom - 40);
+        if (!cand.length) break;
+        const im = cand.reduce((p, o) => Math.abs(o.b - want) < Math.abs(p.b - want) ? o : p);
+        const yu = im.b + 19, near = ldir > 0 ? im.l : im.r, far = ldir > 0 ? im.r : im.l, nx = C.lanes[li + ldir];
+        pts.push({ x: C.lanes[li], y: yu - 110 }, { x: C.lanes[li] + ldir * 6, y: yu - 30 }, { x: near, y: yu }, { x: (near + far) / 2, y: yu + 2 }, { x: far, y: yu });
+        pts.push({ x: nx - ldir * 6, y: yu + 34 }, { x: nx, y: yu + 110 });
+        unders.push({ x0: Math.min(near, far), x1: Math.max(near, far), y: yu });
+        li += ldir; y = yu + 110;
+      }
+      pts.push({ x: C.lanes[li], y: C.bottom + 10 });
+      prev = { x: C.lanes[li], y: C.bottom + 10 }; fromRight = C.lanes[li] > W / 2;
+    }
+    const sx = fromRight ? W - mg : mg, dy = endY - prev.y;
+    pts.push({ x: sx, y: prev.y + dy * .35 }, { x: sx, y: prev.y + dy * .7 }, { x: W * .5, y: endY });
+    P = resample(spline(pts)); N = P.length;
+    for (const p of P) p.x = Math.max(mg * .7, Math.min(W - mg * .7, p.x)); // la curva non esce mai dallo schermo
+    // quanto è sottolineatura (tratto più largo e pieno) e quanto è percorso
+    const u = P.map(p => unders.some(m => Math.abs(p.y - m.y) < 9 && p.x > m.x0 - 6 && p.x < m.x1 + 6) ? 1 : 0);
+    const us = u.map((_, i) => { let a = 0, c = 0; for (let j = i - 14; j <= i + 14; j++) if (j >= 0 && j < N) { a += u[j]; c++; } return a / c; });
+    for (let i = 0; i < N; i++) {
+      const a = P[Math.max(0, i - 2)], b = P[Math.min(N - 1, i + 2)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const p = P[i], sl = i * STEP; p.nx = -(b.y - a.y) / l; p.ny = (b.x - a.x) / l;
+      let w = W0 * (1 + .3 * nz(sl, ph[0])) * (1 + 1 * us[i]);
+      w = g.r * 2 + (w - g.r * 2) * smooth(sl / 110);                 // nasce largo quanto il punto
+      w *= .25 + .75 * smooth((N - 1 - i) * STEP / 160);                // e alla fine si assottiglia
+      p.w = w; p.eL = (nz(sl * 6, ph[1]) * .7 + (R() - .5) * .5) * W0 * .09; p.eR = (nz(sl * 6, ph[2]) * .7 + (R() - .5) * .5) * W0 * .09;
+    }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+    const cols = ['#f2cc7c', cs.getPropertyValue('--vermilion'), cs.getPropertyValue('--cobalt'), cs.getPropertyValue('--leaf'), cs.getPropertyValue('--gold')].map(c => c.trim());
+    grad.setAttribute('y2', H);
+    grad.innerHTML = [start.y, ...marks.map(m => m.y)].map((y, i) => `<stop offset="${(y / H).toFixed(4)}" stop-color="${cols[Math.min(i, cols.length - 1)]}"/>`).join('');
+    ymax = []; let my = -1e9; for (const p of P) { my = Math.max(my, p.y); ymax.push(my); }
+    ys0 = start.y; top = mr.top + scrollY;
+    gDone.textContent = ''; doneN = 0; shown = -1; cur = Math.min(cur, N - 1);
+    update(); render(true);
+  }
+
+  const f = v => v.toFixed(1);
+  function ribbon(a, b, tip) { // la striscia di colore, con la punta che si assottiglia mentre avanza
+    if (b - a < 1) return '';
+    let L = '', Rr = '';
+    for (let i = a; i <= b; i++) {
+      const p = P[i]; let w = p.w / 2; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
+      L += (i === a ? 'M' : 'L') + f(p.x + p.nx * (w + p.eL)) + ' ' + f(p.y + p.ny * (w + p.eL));
+      Rr = 'L' + f(p.x - p.nx * (w + p.eR)) + ' ' + f(p.y - p.ny * (w + p.eR)) + Rr;
+    }
+    return L + Rr + 'Z';
+  }
+  // righe delle setole: sottili, interrotte, più scure o più chiare del colore
+  const LANES = [[-.34, 3, 'dk'], [-.08, 4, 'lt'], [.12, 5, 'dk'], [.3, 6, 'lt'], [.4, 7, 'dk'], [-.22, 8, 'lt']];
+  function bristles(a, b, kind, tip) {
+    let d = '';
+    for (const [o, pi, kd] of LANES) {
+      if (kd !== kind) continue;
+      let on = false;
+      for (let i = a; i <= b; i++) {
+        const p = P[i], vis = nz(i * STEP * 2.3, ph[pi]) > -.05; let w = p.w; if (tip) w *= .3 + .7 * smooth((b - i) / 12);
+        if (vis) { d += (on ? 'L' : 'M') + f(p.x + p.nx * o * w) + ' ' + f(p.y + p.ny * o * w); on = true; } else on = false;
+      }
+    }
+    return d;
+  }
+  function chunk(c) {
+    const a = c * CH, b = Math.min(N - 1, (c + 1) * CH + 1), gg = document.createElementNS(NS, 'g');
+    gg.innerHTML = `<path class="rib" d="${ribbon(a, b)}"/><path class="st dk" d="${bristles(a, b, 'dk')}"/><path class="st lt" d="${bristles(a, b, 'lt')}"/>`;
+    return gg;
+  }
+  function render(force) {
+    const idx = Math.round(cur); if (idx === shown && !force) return; shown = idx;
+    const k = Math.max(0, Math.floor(idx / CH) - 1); // pezzi già finiti (fissi) e pezzo che si sta disegnando
+    while (doneN < k) gDone.appendChild(chunk(doneN++));
+    while (doneN > k) { gDone.lastChild && gDone.lastChild.remove(); doneN--; }
+    const a = k * CH, b = idx;
+    live[0].setAttribute('d', b > a + 1 ? ribbon(a, b, true) : '');
+    live[1].setAttribute('d', b > a + 1 ? bristles(a, b, 'dk', true) : '');
+    live[2].setAttribute('d', b > a + 1 ? bristles(a, b, 'lt', true) : '');
+  }
+  function target() {
+    if (!N) return 0;
+    const left = root.scrollHeight - (scrollY + innerHeight);
+    if (left < 2) return N - 1;
+    const tail = Math.max(0, innerHeight * .36 - left);
+    const y = Math.min(scrollY + innerHeight * .64 + tail - top, ys0 + Math.max(0, scrollY - pinEnd) * 1.15); // finché non si scorre, resta nel punto
+    let lo = 0, hi = N - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ymax[m] < y) lo = m + 1; else hi = m; }
+    return lo;
+  }
+  function tick() {
+    raf = 0; cur += (goal - cur) * .09;
+    if (Math.abs(goal - cur) < .4) cur = goal; else raf = requestAnimationFrame(tick);
+    render();
+  }
+  function update() { goal = target(); if (!raf) raf = requestAnimationFrame(tick); }
+  addEventListener('scroll', update, { passive: true });
+  // su iPhone la barra di Safari cambia l'altezza della finestra mentre si scorre, e le foto del catalogo
+  // spostano la pagina di frazioni di pixel: si ricalcola solo se larghezza o altezza cambiano davvero
+  let t = 0, bw = 0, bh = 0;
+  const later = () => { clearTimeout(t); t = setTimeout(() => {
+    const w = main.clientWidth, h = main.scrollHeight;
+    if (Math.abs(w - bw) < 1 && Math.abs(h - bh) < 4) return;
+    bw = w; bh = h; build();
+  }, 200); };
+  new ResizeObserver(later).observe(main);
+  addEventListener('resize', later);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { bw = main.clientWidth; bh = main.scrollHeight; build(); });
+})();
+</script>
+
+<footer>
+  <div class="wrap">
+    <p>Opere e fotografie: archivio di famiglia. Numero d'inventario = numero della fotografia nell'album originale.</p>
+    <p>Persone 3D: Microsoft Rocketbox (licenza MIT). Texture e illuminazione: Poly Haven (CC0). Motore grafico: three.js.</p>
+  </div>
+</footer>
+
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Opera ingrandita">
+  <div class="stagebox"><div id="lbf" class="fx"><img id="lbImg" alt=""></div></div>
+  <div class="bar">
+    <div><b id="lbTitle">Senza titolo</b><span id="lbMeta"></span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button id="lbPrev" class="ib prev" aria-label="Opera precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="lbNext" class="ib next" aria-label="Opera successiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="lbClose" class="ib x" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </div>
+</div>
+<div id="veil" aria-hidden="true"><span>Si aprono le porte…</span></div>
+
+<script>
+const ROOMS = {
+  figure:  { name:'Figure e Fiori', cover:'082', text:'Volti come giardini: teste fiorite, mani aperte, corpi che diventano vegetazione.' },
+  blu:     { name:'Il Serraglio', cover:'136', text:'Cani, gatti, uccelli e creature ibride in una giungla di segni blu.' },
+  ritmi:   { name:'Ritmi', cover:'037', text:'Strisce, onde, zig-zag: la pittura come vibrazione ottica.' },
+  materia: { name:'Materia e Silenzio', cover:'054', text:'Superfici grattate, sabbie, argenti e ombre.' },
+  rosso:   { name:'Figure di Luce', cover:'121', text:'Fondi rossi e figure di luce, come incise nel colore.' },
+  giant1:  { name:'La Nube', cover:'184', text:'Un’unica tela di grande formato: luce e ombra in una nebbia di materia.' },
+  giant2:  { name:'Le Mani e il Fiore', cover:'073', text:'Uccelli, fiori e mani su un rosso pieno.' },
+  giant3:  { name:'Onda', cover:'153', text:'Un ritmo rosso e bianco che corre da un capo all’altro della tela.' },
+};
+let works = [], shown = [], cur = 0;
+const NOHOVER = matchMedia('(hover:none),(pointer:coarse)').matches;
+const FRAMES = ['oro barocco', 'oro antico', 'argento', 'ebano e oro', 'noce', 'rovere', 'bianco da galleria', 'nero sottile'];
+const frameOf = id => { let x = 7; for (const ch of id) x = (x * 31 + ch.charCodeAt(0) * 17) % 9973; return x % FRAMES.length; };
+fetch('art.json').then(r => r.json()).then(d => {
+  for (const [k, r] of Object.entries(d.rooms)) for (const id of r.ids) works.push({ id, room:k, w:d.meta[id][0], h:d.meta[id][1], t:(d.titles||{})[id]||'Senza titolo' });
+  document.getElementById('rooms').innerHTML = Object.entries(ROOMS).map(([k, r]) => {
+    const n = works.filter(w => w.room === k).length;
+    return `<a class="room rise" href="#catalogo" data-k="${k}"><div class="frame"><span class="fx fr${frameOf(r.cover)}"><img src="art_s/${r.cover}.jpg" alt="${r.name}" loading="lazy"></span></div>
+      <span class="n">${n} ${n === 1 ? 'OPERA' : 'OPERE'}</span><h3>${r.name}</h3><p>${r.text}</p></a>`;
+  }).join('');
+  document.getElementById('rooms').addEventListener('click', e => { const a = e.target.closest('.room'); if (a) setFilter(a.dataset.k); });
+  const f = document.getElementById('filters');
+  const opts = [['all','Tutte'], ...Object.entries(ROOMS).map(([k, r]) => [k, r.name])];
+  f.innerHTML = opts.map(([k, n], i) => `<button class="chip" id="f-${k}" data-k="${k}" aria-pressed="${i === 0}">${n}</button>`).join('');
+  f.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.k); });
+  render('all');
+  watchFrames(document.getElementById('rooms'));
+  paintIn(document.getElementById('rooms'));
+});
+// ogni quadro arriva coperto e una pennellata obliqua, dal bordo frastagliato, lo dipinge da sinistra a destra
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function edge(p, seed) { // bordo della pennellata: obliquo e sfrangiato, stessi punti all'inizio e alla fine
+  let a = seed * 9301 + 49297; const rnd = () => (a = (a * 9301 + 49297) % 233280) / 233280;
+  const n = 26, pts = ['-60% 0%'];
+  for (let k = 0; k <= n; k++) { const y = k / n * 100, x = p + 18 - y * .18 + (rnd() - .5) * 10 + Math.sin(k * 1.7 + seed) * 3; pts.push(x.toFixed(1) + '% ' + y.toFixed(1) + '%'); }
+  pts.push('-60% 100%'); return 'polygon(' + pts.join(',') + ')';
+}
+const paintIO = 'IntersectionObserver' in window && !RM ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; paintIO.unobserve(e.target); const el = e.target.__paint; // si osserva il contenitore: un quadro ancora coperto per il browser è invisibile
+  setTimeout(() => { el.style.clipPath = el.dataset.to; }, +el.dataset.dl || 0);
+}), { rootMargin: '0px 0px -12% 0px', threshold: .12 }) : null;
+function paintIn(root) {
+  if (!paintIO) return;
+  root.querySelectorAll('.work .clip, .room .frame .fx').forEach((el, i) => {
+    const sd = i * 7 + 3; el.classList.add('paint');
+    el.style.transition = 'none'; el.style.clipPath = edge(-50, sd); el.dataset.to = edge(130, sd);
+    el.dataset.dl = el.closest('.room') ? (i % 4) * 120 : (i % 2) * 90;
+    el.offsetWidth; el.style.transition = 'clip-path 1.25s cubic-bezier(.6,.05,.25,1)';
+    el.addEventListener('transitionend', ev => { if (ev.propertyName === 'clip-path') { el.style.clipPath = ''; el.style.transition = ''; } }, { once: true });
+    el.parentElement.__paint = el; paintIO.observe(el.parentElement);
+  });
+}
+const fitFrame = el => { const k = parseFloat(getComputedStyle(el).getPropertyValue('--k')) || 0; const w = el.getBoundingClientRect().width; el.style.setProperty('--fw', (k * w * (el.id === 'lbf' ? 1 : 1)).toFixed(2) + 'px'); };
+const ro = new ResizeObserver(es => es.forEach(e => fitFrame(e.target)));
+const watchFrames = root => root.querySelectorAll('.fx').forEach(el => { ro.observe(el); fitFrame(el); });
+function setFilter(k) { document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === k)); render(k); }
+function render(k) {
+  shown = k === 'all' ? works : works.filter(w => w.room === k);
+  document.getElementById('count').textContent = shown.length + (shown.length === 1 ? ' opera' : ' opere');
+  document.getElementById('grid').innerHTML = shown.map((w, i) =>
+    `<button class="work" style="--i:${Math.min(i, 30)}" data-i="${i}" aria-label="Apri «${w.t}»"><span class="im fx fr${frameOf(w.id)}"><span class="clip"><img src="art_s/${w.id}.jpg" width="${w.w}" height="${w.h}" alt="${w.t}, ${ROOMS[w.room].name}" loading="lazy"></span></span><em class="tt">${w.t}</em><small><span>Inv. ${w.id}</span><span>${ROOMS[w.room].name}</span></small></button>`).join('');
+  watchFrames(document.getElementById('grid'));
+  paintIn(document.getElementById('grid'));
+}
+
+// lightbox: l'opera vola dalla miniatura al centro
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbf = document.getElementById('lbf');
+let fromRect = null;
+function show(i, rect) {
+  cur = (i + shown.length) % shown.length; const w = shown[cur];
+  lbImg.src = `art_s/${w.id}.jpg`; lbImg.alt = w.t; document.getElementById('lbTitle').textContent = w.t; lbImg.onload = () => fitFrame(lbf); ro.observe(lbf);
+  const hi = new Image(); hi.onload = () => { if (shown[cur] === w) lbImg.src = hi.src; }; hi.src = `art/${w.id}.jpg`;
+  lbf.className = 'fx fr' + frameOf(w.id);
+  document.getElementById('lbMeta').textContent = `Inv. ${w.id} · ${ROOMS[w.room].name} ${NOHOVER ? '' : '· cornice ' + FRAMES[frameOf(w.id)] + ' '}· ${cur + 1} di ${shown.length}`;
+  if (lb.hidden) {
+    lb.hidden = false; fromRect = rect;
+    requestAnimationFrame(() => {
+      lb.classList.add('open');
+      const to = lbf.getBoundingClientRect();
+      if (rect && to.width) {
+        lbf.animate([{ transform: `translate(${rect.left - to.left}px,${rect.top - to.top}px) scale(${rect.width / to.width},${rect.height / to.height})` }, { transform: 'none' }],
+          { duration: 650, easing: 'cubic-bezier(.22,.8,.2,1)' });
+      }
+    });
+    document.getElementById('lbClose').focus({ preventScroll: true });
+  } else {
+    lbf.animate([{ opacity: .2, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  }
+}
+function closeLb() {
+  const to = lbf.getBoundingClientRect(); const el = document.querySelector(`.work[data-i="${cur}"] .im`); const r = el?.getBoundingClientRect();
+  lb.classList.remove('open');
+  const a = r && to.width ? lbf.animate([{ transform: 'none' }, { transform: `translate(${r.left - to.left}px,${r.top - to.top}px) scale(${r.width / to.width},${r.height / to.height})` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }) : null;
+  setTimeout(() => lb.hidden = true, a ? 470 : 0);
+}
+document.getElementById('grid').addEventListener('click', e => { const b = e.target.closest('.work'); if (b) show(+b.dataset.i, b.querySelector('.im').getBoundingClientRect()); });
+document.getElementById('lbClose').onclick = closeLb;
+document.getElementById('lbPrev').onclick = () => show(cur - 1);
+document.getElementById('lbNext').onclick = () => show(cur + 1);
+lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('stagebox')) closeLb(); });
+addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); });
+
+// col dito: a destra/sinistra cambia opera (l'opera segue il dito), in giù si chiude
+(() => {
+  const st = lb.querySelector('.stagebox'); let x0 = 0, y0 = 0, dx = 0, dy = 0, drag = false, axis = '';
+  st.addEventListener('pointerdown', e => { if (e.button) return; drag = true; axis = ''; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; try { st.setPointerCapture(e.pointerId); } catch (er) {} lbf.style.transition = 'none'; });
+  st.addEventListener('pointermove', e => {
+    if (!drag) return; dx = e.clientX - x0; dy = e.clientY - y0;
+    if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (axis === 'x') lbf.style.translate = dx + 'px 0', lbf.style.rotate = (dx / 60).toFixed(2) + 'deg';
+    if (axis === 'y' && dy > 0) { lbf.style.translate = '0 ' + dy + 'px'; lbf.style.scale = String(Math.max(.75, 1 - dy / 900)); lb.style.backgroundColor = `rgba(10,11,10,${Math.max(.25, .93 - dy / 500)})`; }
+  });
+  const end = () => {
+    if (!drag) return; drag = false; lbf.style.transition = 'translate .35s cubic-bezier(.22,.8,.2,1),rotate .35s,scale .35s';
+    const reset = () => { lbf.style.translate = ''; lbf.style.rotate = ''; lbf.style.scale = ''; lb.style.backgroundColor = ''; };
+    if (axis === 'x' && Math.abs(dx) > 60) {
+      const dir = dx < 0 ? 1 : -1; lbf.style.translate = (-dir * innerWidth) + 'px 0';
+      setTimeout(() => { lbf.style.transition = 'none'; reset(); show(cur + dir); lbf.animate([{ translate: (dir * innerWidth * .6) + 'px 0', opacity: .3 }, { translate: '0 0', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.22,.8,.2,1)' }); }, 230);
+    } else if (axis === 'y' && dy > 110) { reset(); closeLb(); }
+    else reset();
+    if (axis) swiped = true;
+  };
+  let swiped = false;
+  lb.addEventListener('click', e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+})();
+
+// transizione verso il museo
+document.querySelectorAll('.go-museo').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); const v = document.getElementById('veil');
+  v.style.setProperty('--vx', e.clientX + 'px'); v.style.setProperty('--vy', e.clientY + 'px'); v.classList.add('go');
+  setTimeout(() => { location.href = a.getAttribute('href'); }, 1050);
+}));
+addEventListener('pageshow', () => document.getElementById('veil').classList.remove('go'));
+</script>
+
+
+<style>
+/* === PROVA delle cinque idee (A B C D E), accendibili dal pannellino in alto === */
+#pw{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top,0px));z-index:16;display:flex;gap:6px;align-items:center;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(24,22,19,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f4f1ea;font:500 12px var(--body);opacity:0;translate:-50% -12px;pointer-events:none;transition:opacity .4s,translate .4s var(--ease)}
+html.pastHero #pw{opacity:1;translate:-50% 0;pointer-events:auto}
+#pw button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:transparent;color:#f4f1ea;font:700 13px var(--body);cursor:pointer;padding:0;transition:background .25s,color .25s}
+#pw button[aria-pressed="true"]{background:#f2cc7c;color:#1b1c1a;border-color:#f2cc7c}
+#pwTip{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);z-index:16;translate:-50% 0;padding:8px 14px;border-radius:12px;background:rgba(24,22,19,.9);color:#f4f1ea;font:400 13.5px/1.35 var(--body);max-width:min(88vw,360px);text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#pwTip.on{opacity:1}
+
+/* A: la pagina prende il colore della sala */
+#tint{position:fixed;left:0;top:-80px;width:100%;height:calc(100lvh + 160px);z-index:0;pointer-events:none;background:var(--tint,#222);opacity:0;transition:opacity 1.1s var(--ease),background-color 1.1s var(--ease)}
+html.tinted #tint{opacity:1}
+html.tinted{--ink:#f1efe8;--muted:rgba(241,239,232,.72);--line:rgba(241,239,232,.2);--paper:rgba(255,255,255,.06);--chip:rgba(255,255,255,.08);--gold:#e6c27a;--vermilion:#ff8d80;--cobalt:#a9bcff;--leaf:#93d3a2}
+html.tinted .chip[aria-pressed="true"]{color:#111}
+main,footer{transition:color 1.1s var(--ease)}
+
+/* B: luce che si accende sull'opera ingrandita */
+#lamp{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle var(--r,0px) at var(--x,30%) var(--y,30%),rgba(255,240,210,.05) 0,rgba(0,0,0,.25) 50%,rgba(8,8,7,.96) 100%)}
+
+/* C: il quadro si inclina */
+html.fx-c .work .im,html.fx-c .room .frame .fx{transition:transform .6s var(--ease)}
+html.fx-c .tilting{transition:transform .08s linear!important}
+.work .clip{position:relative}
+.work .clip::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.35),rgba(255,255,255,0) 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
+html.fx-c .work .tilting .clip::after{opacity:1}
+
+/* D: lente sulla pennellata */
+#loupe{position:fixed;z-index:25;width:170px;height:170px;border-radius:50%;pointer-events:none;background-repeat:no-repeat;box-shadow:0 0 0 3px #f4f1ea,0 16px 40px rgba(0,0,0,.55);opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s var(--ease)}
+#loupe.on{opacity:1;transform:none}
+#lb img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* E: catalogo da sfogliare di lato */
+html.fx-e .grid{position:relative;columns:auto;display:flex;align-items:center;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:24px calc(50vw - min(31vw,160px)) 10px}
+html.fx-e .grid::-webkit-scrollbar{display:none}
+html.fx-e .work{flex:none;width:min(62vw,320px);margin:0;scroll-snap-align:center;scale:var(--s,.84);opacity:var(--o,.5);transition:scale .15s linear,opacity .15s linear}
+html.fx-e .work .tt{margin-top:28px}
+#enav{display:none;justify-content:center;gap:12px;margin-top:10px}
+html.fx-e #enav{display:flex}
+#enav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:400 22px var(--body);cursor:pointer}
+@media (prefers-reduced-motion: reduce){#tint,html.fx-e .work{transition:none}}
+</style>
+<div id="pw" role="group" aria-label="Prove"><span>Prove</span><button data-k="a">A</button><button data-k="b">B</button><button data-k="c">C</button><button data-k="d">D</button><button data-k="e">E</button></div>
+<div id="pwTip" role="status"></div>
+<div id="loupe" aria-hidden="true"></div>
+<script>
+{
+const H = document.documentElement, RMo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NAMES = { a: 'A · Le sale cambiano colore', b: 'B · Luce che si accende sull’opera ingrandita', c: 'C · I quadri si inclinano sotto il dito', d: 'D · Lente: tieni premuto sull’opera ingrandita', e: 'E · Catalogo da sfogliare di lato' };
+let on = { a: 1, b: 1, c: 1, d: 1, e: 1 };
+try { const s = JSON.parse(localStorage.getItem('provaWow') || 'null'); if (s) on = Object.assign(on, s); } catch (_) {}
+const pw = document.getElementById('pw'), tip = document.getElementById('pwTip'); let tt = 0;
+const apply = () => {
+  for (const k in on) { H.classList.toggle('fx-' + k, !!on[k]); const b = pw.querySelector(`[data-k="${k}"]`); b.setAttribute('aria-pressed', !!on[k]); }
+  if (!on.a) H.classList.remove('tinted'); else pickTint();
+  if (on.e) stripScale(); else document.querySelectorAll('#grid .work').forEach(w => { w.style.removeProperty('--s'); w.style.removeProperty('--o'); });
+};
+pw.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; on[k] = on[k] ? 0 : 1;
+  try { localStorage.setItem('provaWow', JSON.stringify(on)); } catch (_) {}
+  apply(); tip.textContent = NAMES[k] + (on[k] ? ': accesa' : ': spenta'); tip.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => tip.classList.remove('on'), 2200);
+});
+
+/* ---------- A ---------- */
+const tint = document.createElement('div'); tint.id = 'tint'; document.body.insertBefore(tint, document.body.firstChild);
+const TINT = {};
+const tintOf = img => {
+  const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+  const d = x.getImageData(0, 0, 24, 24).data, bin = new Array(12).fill(0); let sw = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i]/255, g = d[i+1]/255, b = d[i+2]/255, mx = Math.max(r,g,b), mn = Math.min(r,g,b), cc = mx - mn; n++; if (cc < .1) continue;
+    const h = mx === r ? ((g - b)/cc + 6) % 6 : mx === g ? (b - r)/cc + 2 : (r - g)/cc + 4; bin[Math.floor(h*2) % 12] += cc*cc; sw += cc;
+  }
+  const sc = i => bin[i] + (bin[(i+1)%12] + bin[(i+11)%12]) * .5; let best = 0; for (let i = 1; i < 12; i++) if (sc(i) > sc(best)) best = i;
+  return `hsl(${best*30 + 15} ${Math.max(12, Math.min(55, Math.round(sw/n*160)))}% 18%)`;
+};
+for (const [k, r] of Object.entries(ROOMS)) { const im = new Image(); im.onload = () => { try { TINT[k] = tintOf(im); } catch (_) {} pickTint(); }; im.src = `art_s/${r.cover}.jpg`; }
+const roomOf = el => el.classList.contains('room') ? el.dataset.k : (shown[+el.dataset.i] || {}).room;
+let tq = 0;
+function pickTint() {
+  tq = 0; if (!on.a || !lb.hidden) return;
+  const cx = innerWidth / 2, cy = innerHeight / 2; let best = null, bd = 1e9;
+  const secs = ['sale', 'catalogo'].map(id => document.getElementById(id).getBoundingClientRect());
+  const inside = secs.some(r => r.top < cy && r.bottom > cy);
+  if (inside) document.querySelectorAll('#rooms .room, #grid .work').forEach(el => {
+    const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+    const d = Math.hypot((r.left + r.right) / 2 - cx, ((r.top + r.bottom) / 2 - cy) * 1.4); if (d < bd) { bd = d; best = el; }
+  });
+  const k = best && roomOf(best);
+  if (k && TINT[k]) { tint.style.setProperty('--tint', TINT[k]); H.classList.add('tinted'); } else H.classList.remove('tinted');
+}
+addEventListener('scroll', () => { if (!tq) tq = requestAnimationFrame(pickTint); }, { passive: true });
+document.getElementById('grid').addEventListener('scroll', () => { if (!tq) tq = requestAnimationFrame(pickTint); }, { passive: true });
+
+/* ---------- B ---------- */
+const lamp = document.createElement('div'); lamp.id = 'lamp'; lbf.appendChild(lamp);
+let lampRaf = 0;
+const lightUp = (dur, fromX, fromY) => {
+  if (!on.b || RMo) return; cancelAnimationFrame(lampRaf);
+  const t0 = performance.now(), W = () => Math.max(lbf.clientWidth, lbf.clientHeight);
+  lamp.style.opacity = 1;
+  const step = t => {
+    const p = Math.min(1, (t - t0) / dur), e = p < .5 ? 2*p*p : 1 - (-2*p + 2)**2 / 2;
+    lamp.style.setProperty('--x', (fromX + (50 - fromX) * e) + '%'); lamp.style.setProperty('--y', (fromY + (50 - fromY) * e) + '%');
+    lamp.style.setProperty('--r', (W() * (.12 + 1.6 * e)) + 'px');
+    if (p > .75) lamp.style.opacity = String(1 - (p - .75) / .25);
+    if (p < 1) lampRaf = requestAnimationFrame(step); else { lamp.style.opacity = 0; }
+  };
+  lampRaf = requestAnimationFrame(step);
+};
+const _show = show;
+show = function (i, rect) { const first = lb.hidden; _show(i, rect); if (first) lightUp(1900, 22, 28); else lightUp(900, 50, 40); };
+
+/* ---------- C ---------- */
+const tiltEl = el => el && (el.closest('.work') ? el.closest('.work').querySelector('.im') : el.closest('.room') ? el.closest('.room').querySelector('.frame .fx') : null);
+let tEl = null;
+const tilt = (el, e) => {
+  const r = el.getBoundingClientRect(), px = Math.max(-.5, Math.min(.5, (e.clientX - r.left) / r.width - .5)), py = Math.max(-.5, Math.min(.5, (e.clientY - r.top) / r.height - .5));
+  el.classList.add('tilting');
+  el.style.transform = `perspective(700px) rotateX(${(-py * 22).toFixed(2)}deg) rotateY(${(px * 26).toFixed(2)}deg) translateY(-4px)`;
+  el.style.setProperty('--gx', (50 + px * 80) + '%'); el.style.setProperty('--gy', (50 + py * 80) + '%');
+};
+const untilt = () => { if (!tEl) return; tEl.classList.remove('tilting'); tEl.style.transform = ''; tEl = null; };
+const ptr = e => {
+  if (!on.c || RMo || H.classList.contains('fx-e') && e.target.closest('#grid') && e.pointerType !== 'mouse') return;
+  const el = tiltEl(e.target);
+  if (el !== tEl) untilt();
+  if (!el) return; if (e.pointerType !== 'mouse' && e.type === 'pointermove' && !e.pressure && !e.buttons) return;
+  tEl = el; tilt(el, e);
+};
+['rooms', 'grid'].forEach(id => { const g = document.getElementById(id);
+  g.addEventListener('pointermove', ptr); g.addEventListener('pointerdown', ptr);
+  g.addEventListener('pointerleave', untilt); g.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(untilt, 120); }); g.addEventListener('pointercancel', untilt); });
+addEventListener('scroll', () => { if (tEl && !matchMedia('(hover:hover)').matches) untilt(); }, { passive: true });
+
+/* ---------- D ---------- */
+const lp = document.getElementById('loupe'), stage = lb.querySelector('.stagebox'), Z = 3, S = 170;
+let hold = 0, lensOn = false, lensUsed = false, sx = 0, sy = 0, lastE = null;
+const lens = e => {
+  const r = lbImg.getBoundingClientRect(); if (!r.width) return;
+  const x = Math.max(0, Math.min(r.width, e.clientX - r.left)), y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  const up = e.pointerType === 'mouse' ? 0 : 115;
+  lp.style.left = (e.clientX - S/2) + 'px'; lp.style.top = Math.max(4, e.clientY - S/2 - up) + 'px';
+  lp.style.backgroundImage = `url("${lbImg.currentSrc || lbImg.src}")`;
+  lp.style.backgroundSize = r.width*Z + 'px ' + r.height*Z + 'px';
+  lp.style.backgroundPosition = (S/2 - x*Z) + 'px ' + (S/2 - y*Z) + 'px';
+};
+const lensOff = () => { clearTimeout(hold); if (lensOn) { lensOn = false; lp.classList.remove('on'); lensUsed = true; setTimeout(() => lensUsed = false, 400); } };
+lb.addEventListener('pointerdown', e => {
+  if (!on.d || !e.target.closest('.stagebox')) return; sx = e.clientX; sy = e.clientY; lastE = e; clearTimeout(hold);
+  const r = lbImg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  hold = setTimeout(() => { lensOn = true; lp.classList.add('on'); lens(lastE);
+    lbf.style.transition = 'translate .25s,rotate .25s,scale .25s'; lbf.style.translate = ''; lbf.style.rotate = ''; lbf.style.scale = ''; lb.style.backgroundColor = ''; }, 380);
+}, true);
+lb.addEventListener('pointermove', e => {
+  if (lensOn) { e.stopImmediatePropagation(); lens(e); return; }
+  lastE = e; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clearTimeout(hold);
+}, true);
+const upLens = e => { if (lensOn) { e.stopImmediatePropagation(); lensOff(); stage.dispatchEvent(new PointerEvent('pointercancel')); } else clearTimeout(hold); };
+lb.addEventListener('pointerup', upLens, true); lb.addEventListener('pointercancel', e => { if (e.isTrusted) upLens(e); }, true);
+lb.addEventListener('click', e => { if (lensUsed) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+lb.addEventListener('contextmenu', e => { if (on.d) e.preventDefault(); });
+
+/* ---------- E ---------- */
+const grid = document.getElementById('grid');
+const nav = document.createElement('div'); nav.id = 'enav';
+nav.innerHTML = '<button aria-label="Opera precedente">‹</button><button aria-label="Opera successiva">›</button>';
+grid.after(nav);
+let sq = 0;
+function stripScale() {
+  sq = 0; if (!on.e) return; const mid = grid.scrollLeft + grid.clientWidth / 2;
+  grid.querySelectorAll('.work').forEach(f => {
+    const c = f.offsetLeft + f.offsetWidth / 2, d = Math.min(1, Math.abs(c - mid) / (f.offsetWidth + 18));
+    f.style.setProperty('--s', (1 - d * .16).toFixed(3)); f.style.setProperty('--o', (1 - d * .5).toFixed(3));
+  });
+}
+grid.addEventListener('scroll', () => { if (!sq) sq = requestAnimationFrame(stripScale); }, { passive: true });
+new MutationObserver(() => { if (on.e) { grid.scrollLeft = 0; requestAnimationFrame(stripScale); } }).observe(grid, { childList: true });
+addEventListener('resize', () => requestAnimationFrame(stripScale));
+const curIdx = () => { const mid = grid.scrollLeft + grid.clientWidth / 2; let b = 0, bd = 1e9; grid.querySelectorAll('.work').forEach((f, i) => { const d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - mid); if (d < bd) { bd = d; b = i; } }); return b; };
+const goE = i => { const ws = grid.querySelectorAll('.work'), f = ws[Math.max(0, Math.min(ws.length - 1, i))]; if (f) grid.scrollTo({ left: f.offsetLeft + f.offsetWidth / 2 - grid.clientWidth / 2, behavior: RMo ? 'auto' : 'smooth' }); };
+nav.children[0].onclick = () => goE(curIdx() - 1); nav.children[1].onclick = () => goE(curIdx() + 1);
+// chiudendo l'opera ingrandita, la fila si porta sull'opera che stavi guardando
+const _close = closeLb;
+closeLb = function () {
+  if (on.e) { const w = grid.querySelector(`.work[data-i="${cur}"]`); if (w) grid.scrollLeft = w.offsetLeft + w.offsetWidth / 2 - grid.clientWidth / 2; stripScale(); }
+  _close(); setTimeout(pickTint, 520);
+};
+document.getElementById('lbClose').onclick = closeLb;
+
+apply();
+}
+</script>
+
+</html>
