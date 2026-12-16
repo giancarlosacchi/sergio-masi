@@ -321,7 +321,6 @@ html.measure .rise,html.measure .work,html.measure .work *{animation:none!import
 html.app .hero{height:var(--vh,100dvh)}
 html.app .pin{height:calc(var(--vh,100dvh) * 1.85)}
 html.app .hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}
-/* quadri che si svelano con una pennellata quando arrivano sullo schermo */
 /* vista ingrandita: si sfoglia col dito, e trascinando in giù si chiude */
 #lb .stagebox{touch-action:none;cursor:grab}
 #lb .stagebox:active{cursor:grabbing}
@@ -757,31 +756,7 @@ fetch('art.json').then(r => r.json()).then(d => {
   f.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.k); });
   render('all');
   watchFrames(document.getElementById('rooms'));
-  paintIn(document.getElementById('rooms'));
 });
-// ogni quadro arriva coperto e una pennellata obliqua, dal bordo frastagliato, lo dipinge da sinistra a destra
-const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function edge(p, seed) { // bordo della pennellata: obliquo e sfrangiato, stessi punti all'inizio e alla fine
-  let a = seed * 9301 + 49297; const rnd = () => (a = (a * 9301 + 49297) % 233280) / 233280;
-  const n = 26, pts = ['-60% 0%'];
-  for (let k = 0; k <= n; k++) { const y = k / n * 100, x = p + 18 - y * .18 + (rnd() - .5) * 10 + Math.sin(k * 1.7 + seed) * 3; pts.push(x.toFixed(1) + '% ' + y.toFixed(1) + '%'); }
-  pts.push('-60% 100%'); return 'polygon(' + pts.join(',') + ')';
-}
-const paintIO = 'IntersectionObserver' in window && !RM ? new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; paintIO.unobserve(e.target); const el = e.target.__paint; // si osserva il contenitore: un quadro ancora coperto per il browser è invisibile
-  setTimeout(() => { el.style.clipPath = el.dataset.to; }, +el.dataset.dl || 0);
-}), { rootMargin: '0px 0px -12% 0px', threshold: .12 }) : null;
-function paintIn(root) {
-  if (!paintIO) return;
-  root.querySelectorAll('.work .clip, .room .frame .fx').forEach((el, i) => {
-    const sd = i * 7 + 3; el.classList.add('paint');
-    el.style.transition = 'none'; el.style.clipPath = edge(-50, sd); el.dataset.to = edge(130, sd);
-    el.dataset.dl = el.closest('.room') ? (i % 4) * 120 : (i % 2) * 90;
-    el.offsetWidth; el.style.transition = 'clip-path 1.25s cubic-bezier(.6,.05,.25,1)';
-    el.addEventListener('transitionend', ev => { if (ev.propertyName === 'clip-path') { el.style.clipPath = ''; el.style.transition = ''; } }, { once: true });
-    el.parentElement.__paint = el; paintIO.observe(el.parentElement);
-  });
-}
 const fitFrame = el => { const k = parseFloat(getComputedStyle(el).getPropertyValue('--k')) || 0; const w = el.getBoundingClientRect().width; el.style.setProperty('--fw', (k * w * (el.id === 'lbf' ? 1 : 1)).toFixed(2) + 'px'); };
 const ro = new ResizeObserver(es => es.forEach(e => fitFrame(e.target)));
 const watchFrames = root => root.querySelectorAll('.fx').forEach(el => { ro.observe(el); fitFrame(el); });
@@ -792,7 +767,6 @@ function render(k) {
   document.getElementById('grid').innerHTML = shown.map((w, i) =>
     `<button class="work" style="--i:${Math.min(i, 30)}" data-i="${i}" aria-label="Apri «${w.t}»"><span class="im fx fr${frameOf(w.id)}"><span class="clip"><img src="art_s/${w.id}.jpg" width="${w.w}" height="${w.h}" alt="${w.t}, ${ROOMS[w.room].name}" loading="lazy"></span></span><em class="tt">${w.t}</em><small><span>Inv. ${w.id}</span><span>${ROOMS[w.room].name}</span></small></button>`).join('');
   watchFrames(document.getElementById('grid'));
-  paintIn(document.getElementById('grid'));
 }
 
 // lightbox: l'opera vola dalla miniatura al centro
