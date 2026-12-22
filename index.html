@@ -305,7 +305,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .fab:hover .arr{transform:translateX(3px)}
 html.pastHero .fab{opacity:1;translate:0 0;pointer-events:auto}
 /* il buio si dissolve: la parte nera resta ferma mentre si scorre e si trasforma sul posto */
-.pin{position:relative;height:calc(100lvh + 200svh)}
+.pin{position:relative;height:calc(100lvh + 140svh)}
 .hero .scrollcue{bottom:calc(max(30px,env(safe-area-inset-bottom,0px)) + 100lvh - 100svh)}
 .hero{position:sticky;top:0;z-index:1;background:transparent;--p:0;--q:0;--e:1}
 .hero .dark{position:absolute;inset:0;background:#000;opacity:calc(1 - var(--q));pointer-events:none}
@@ -317,9 +317,9 @@ html.pastHero .fab{opacity:1;translate:0 0;pointer-events:auto}
 html.measure .rise,html.measure .work,html.measure .work *{animation:none!important;transition:none!important}
 /* app aggiunta alla schermata Home: lì le unità "lvh/svh" di Safari non corrispondono allo schermo visibile,
    quindi l'altezza viene dalla finestra vera (--vh, impostata dallo script) e il nome resta al centro */
-@media (display-mode: standalone){.hero{height:100dvh}.pin{height:300dvh}.hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}}
+@media (display-mode: standalone){.hero{height:100dvh}.pin{height:240dvh}.hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}}
 html.app .hero{height:var(--vh,100dvh)}
-html.app .pin{height:calc(var(--vh,100dvh) * 3)}
+html.app .pin{height:calc(var(--vh,100dvh) * 2.4)}
 html.app .hero .scrollcue{bottom:max(30px,env(safe-area-inset-bottom,0px))}
 /* vista ingrandita: si sfoglia col dito, e trascinando in giù si chiude */
 #lb .stagebox{touch-action:none;cursor:grab}
