@@ -198,7 +198,7 @@ footer p{margin:.3em 0;max-width:80ch}
 #lb button:hover{background:rgba(255,255,255,.18)}
 
 /* transizione verso il museo */
-#veil{position:fixed;inset:0;z-index:30;pointer-events:none;background:#100f0d;clip-path:circle(0% at var(--vx,50%) var(--vy,50%));transition:clip-path .9s var(--ease)}
+#veil{position:fixed;inset:0;z-index:30;pointer-events:none;background:#100f0d;clip-path:circle(0% at var(--vx,50%) var(--vy,50%));transition:clip-path .55s var(--ease)}
 #veil.go{clip-path:circle(150% at var(--vx,50%) var(--vy,50%))}
 #veil span{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(30px,5vw,54px) var(--display);color:#f2cc7c;opacity:0;transition:opacity .5s .5s}
 #veil.go span{opacity:1}
@@ -831,11 +831,18 @@ addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape'
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 })();
 
+// il museo comincia a prepararsi mentre si guarda il sito: al tocco parte subito
+const museoPronto = () => { if (museoPronto.fatto) return; museoPronto.fatto = true;
+  const T = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+  for (const u of ['museo.html', 'main.js?v=24', 'art.json?v=6', T + 'build/three.module.js', ...['geometries/RoundedBoxGeometry', 'utils/BufferGeometryUtils', 'loaders/GLTFLoader', 'loaders/RGBELoader', 'environments/RoomEnvironment', 'utils/SkeletonUtils', 'postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/GTAOPass', 'postprocessing/OutputPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass'].map(n => T + 'examples/jsm/' + n + '.js')])
+    fetch(u, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); };
+setTimeout(museoPronto, 3000);
+document.querySelectorAll('.go-museo').forEach(a => a.addEventListener('pointerdown', museoPronto));
 // transizione verso il museo
 document.querySelectorAll('.go-museo').forEach(a => a.addEventListener('click', e => {
   e.preventDefault(); const v = document.getElementById('veil');
   v.style.setProperty('--vx', e.clientX + 'px'); v.style.setProperty('--vy', e.clientY + 'px'); v.classList.add('go');
-  setTimeout(() => { location.href = a.getAttribute('href'); }, 1050);
+  setTimeout(() => { location.href = a.getAttribute('href'); }, 420);
 }));
 addEventListener('pageshow', () => document.getElementById('veil').classList.remove('go'));
 </script>

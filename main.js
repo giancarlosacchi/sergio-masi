@@ -30,7 +30,7 @@ let autoEnterT = 0; // appena e' tutto pronto si entra da soli, con la transizio
 const frame = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });
 let sliceT = performance.now();
 let slow = 1; // schermo che disegna di rado: pezzi un po' più lunghi, per non allungare l'attesa
-async function breathe(ms = 9) { if (performance.now() - sliceT > ms * slow) { const a = performance.now(); await frame(); sliceT = performance.now(); slow = sliceT - a > 60 ? 3 : 1; } }
+async function breathe(ms = 9) { if (performance.now() - sliceT > ms * slow * (IS_TOUCH ? 1.6 : 1)) { const a = performance.now(); await frame(); sliceT = performance.now(); slow = sliceT - a > 60 ? 3 : 1; } }
 let jobQ = Promise.resolve();
 const job = fn => { const r = jobQ.then(frame).then(fn); jobQ = r.catch(() => {}); return r; }; // un lavoro per fotogramma, in fila
 let built = false, warmed = false, warming = false, warmNow = false, warmP = 0;
@@ -89,7 +89,7 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPo
 // Se la visita precedente si e' interrotta (Safari ha chiuso la pagina per memoria), si riparte in versione leggera
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 // nuova versione: si dimenticano le chiusure avvenute con le versioni vecchie e si riprova quella completa
-if (store.get('museo-ver') !== '12') { store.set('museo-ver', '12'); store.set('museo-lite', null); store.set('museo-crash', null); store.set('museo-run', null); }
+if (store.get('museo-ver') !== '13') { store.set('museo-ver', '13'); store.set('museo-lite', null); store.set('museo-crash', null); store.set('museo-run', null); }
 const prevRun = store.get('museo-run');
 if (IS_TOUCH && prevRun) store.set('museo-lite', '1');
 if (/[?&]completo/.test(location.search)) { store.set('museo-lite', null); store.set('museo-crash', null); }
@@ -129,8 +129,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a1612);
+const MOB = IS_TOUCH ? 'm/' : ''; // telefoni e tablet: file alleggeriti (vedi scripts/mobile-assets.js)
 const pmrem = new THREE.PMREMGenerator(renderer);
-track(new RGBELoader().loadAsync('tex/museum_1k.hdr').then(hdr => { scene.environment = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); }).catch(() => { scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; }));
+track(new RGBELoader().loadAsync(MOB + 'tex/museum_1k.hdr').then(hdr => { scene.environment = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); }).catch(() => { scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; }));
 scene.environmentIntensity = 0.8;
 // iPhone/iPad: Safari ha un tetto fisso per la memoria dei <canvas> (~224-384 MB). Etichette, tessuti e immagini
 // rimpicciolite sono canvas: appena la scheda grafica ne ha una copia, il canvas viene svuotato (1x1).
@@ -271,7 +272,7 @@ function tl(url, srgb) {
 }
 const PBR = {};
 for (const n of ['herringbone_parquet', 'wood_floor', 'marble_tiles', 'large_floor_tiles_02', 'quatrefoil_jacquard_fabric', 'white_plaster_02', 'brown_leather', 'velour_velvet'])
-  PBR[n] = { map: tl(`tex/${n}_diff.jpg`, true), normalMap: tl(`tex/${n}_nor.jpg`), roughnessMap: tl(`tex/${n}_rough.jpg`) };
+  PBR[n] = { map: tl(`${MOB}tex/${n}_diff.jpg`, true), normalMap: tl(`${MOB}tex/${n}_nor.jpg`), roughnessMap: tl(`${MOB}tex/${n}_rough.jpg`) };
 function pbrClone(n, rx, ry) {
   const o = {}; for (const [k, t] of Object.entries(PBR[n])) { const c = t.clone(); c.repeat.set(rx, ry); o[k] = c; } return o;
 }
@@ -487,7 +488,7 @@ function buildRoom(R) {
   // muri
   let wallMat, uvScale;
   if (R.style === 'damask') {
-    const map = R.fabric ? recolor('tex/quatrefoil_jacquard_fabric_diff.jpg', R.fabric) : PBR.quatrefoil_jacquard_fabric.map.clone();
+    const map = R.fabric ? recolor(MOB + 'tex/quatrefoil_jacquard_fabric_diff.jpg', R.fabric) : PBR.quatrefoil_jacquard_fabric.map.clone();
     const nm = PBR.quatrefoil_jacquard_fabric.normalMap.clone(), rm = PBR.quatrefoil_jacquard_fabric.roughnessMap.clone();
     wallMat = new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(.8, .8), vertexColors: true, color: R.fabric ? 0xffffff : new THREE.Color(1.15, 1.05, 1.05) });
     uvScale = .9;
@@ -888,8 +889,8 @@ const AV_K = IS_TOUCH ? ['Female_Child_01'] : ['Female_Child_01', 'Male_Child_01
 const AV = {}, CLIPS = {};
 const gltfL = new GLTFLoader();
 // modelli: geometria in un file di dati (base64) + texture come immagini normali
-const MODEL_MB = { 'people2/anims.json': 12.5, 'models/potted_plant_01.json': 8.4, 'models/wooden_stool_02.json': 3.5, 'models/GreenChair_01.json': .8 };
-const mb = url => MODEL_MB[url] || 2.4;
+const MODEL_MB = IS_TOUCH ? { 'people2/anims.json': 1.9, 'models/potted_plant_01.json': 1, 'models/wooden_stool_02.json': .3, 'models/GreenChair_01.json': .3 } : { 'people2/anims.json': 12.5, 'models/potted_plant_01.json': 8.4, 'models/wooden_stool_02.json': 3.5, 'models/GreenChair_01.json': .8 };
+const mb = url => MODEL_MB[url] || (IS_TOUCH ? .4 : 2.4);
 const glbCode = `const dec=async(url,size,tell)=>{const r=await fetch(url,{priority:'low'});if(!r.ok)throw new Error(r.status);
   let j;if(r.body&&r.body.getReader){const rd=r.body.getReader(),td=new TextDecoder();let t='',n=0,last=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;t+=td.decode(value,{stream:true});if(n-last>250000){last=n;tell(Math.min(1,n/size));}}t+=td.decode();j=JSON.parse(t);}else j=await r.json();
   const s=atob(j.glb),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b.buffer;}`;
@@ -900,20 +901,15 @@ try {
   glbW.onerror = () => { glbW = null; for (const k in glbWait) { glbWait[k].rej(new Error('worker')); delete glbWait[k]; } };
 } catch (e) { glbW = null; }
 async function glbPlain(url) { // riserva, se il processo a parte non è disponibile
-  const s = atob((await (await fetch(url)).json()).glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer;
+  const s = atob((await (await fetch(MOB + url)).json()).glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer;
 }
 async function loadModel0(url) {
   let buf;
-  if (glbW) buf = await new Promise((res, rej) => { const id = ++glbN; glbWait[id] = { res, rej, tell: p => partial[url]?.(p) }; glbW.postMessage({ id, url: new URL(url, location.href).href, size: mb(url) * 1e6 }); }).catch(() => glbPlain(url));
+  if (glbW) buf = await new Promise((res, rej) => { const id = ++glbN; glbWait[id] = { res, rej, tell: p => partial[url]?.(p) }; glbW.postMessage({ id, url: new URL(MOB + url, location.href).href, size: mb(url) * 1e6 }); }).catch(() => glbPlain(url));
   else buf = await glbPlain(url);
   return await job(() => new Promise((res, rej) => gltfL.parse(buf, '', res, rej)));
 }
-// su iPad/iPhone un modello alla volta, per non avere picchi di memoria
-let modelQ = Promise.resolve();
-function loadModel(url) {
-  if (!IS_TOUCH) return loadModel0(url);
-  const run = modelQ.then(() => loadModel0(url)); modelQ = run.catch(() => {}); return run;
-}
+const loadModel = loadModel0;
 // arredi veri (Poly Haven, CC0): pianta, poltrona, sgabello
 const phCache = {};
 function phModel(id) {
@@ -923,13 +919,13 @@ function phModel(id) {
   }), id, mb('models/' + id + '.json') * 2, 'models/' + id + '.json').catch(e => { console.warn(id, e); return null; });
 }
 function placeModel(id, parent, setup) {
-  phModel(id).then(s => { if (!s) return; const m = s.clone(); setup?.(m); parent.add(m); if (whiteOn) setWhite(true); });
+  phModel(id).then(s => { if (!s) return; const m = s.clone(); setup?.(m); parent.add(m); m.updateMatrixWorld(true); if (whiteOn) setWhite(true); });
 }
 const pTex = {};
 function personTex(file, srgb) {
   if (pTex[file]) return pTex[file];
   let ok; track(new Promise(r => ok = r), file);
-  const t = texL.load('people2/' + file, ok, undefined, ok); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANISO; return pTex[file] = t;
+  const t = texL.load(MOB + 'people2/' + file, ok, undefined, ok); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANISO; return pTex[file] = t;
 }
 function dressModel(n, scene) {
   scene.traverse(c => {
@@ -946,7 +942,7 @@ function dressModel(n, scene) {
 const loadErrors = [];
 const peoplePromise = LITE ? Promise.resolve([]) : Promise.allSettled([
   ...[...AV_F, ...AV_M, ...AV_K, 'Security_Male_01'].map(n => track(loadModel('people2/' + n + '.json').then(g => { dressModel(n, g.scene); AV[n] = g.scene; }).catch(e => { loadErrors.push(n + ': ' + e.message); throw e; }), n, mb('') * 2, 'people2/' + n + '.json')),
-  track(loadModel('people2/anims.json').then(g => { for (const c of g.animations) CLIPS[c.name] = inPlace(c); }).catch(e => { loadErrors.push('animazioni: ' + e.message); throw e; }), 'animazioni', 25, 'people2/anims.json'),
+  track(loadModel('people2/anims.json').then(g => { for (const c of g.animations) CLIPS[c.name] = inPlace(c); }).catch(e => { loadErrors.push('animazioni: ' + e.message); throw e; }), 'animazioni', mb('people2/anims.json') * 2, 'people2/anims.json'),
 ]);
 // le animazioni hanno lo spostamento "root motion" del bacino (fino a 1,3 m per ciclo):
 // lo togliamo, altrimenti a ogni ripetizione il personaggio scatta indietro.
@@ -1167,7 +1163,9 @@ async function populate() {
 }
 
 let whiteOn = false; // museo bianco: niente visitatori
+const viewDir = new THREE.Vector3();
 function updatePeople(dt, camPos) {
+  camera.getWorldDirection(viewDir);
   for (const p of people) {
     if (whiteOn) { p.g.visible = false; continue; }
     const d2 = p.g.position.distanceToSquared(camPos);
@@ -1198,8 +1196,13 @@ function updatePeople(dt, camPos) {
         }
       }
     }
-    if (near) p.mixer.update(dt);
     p.g.visible = !whiteOn && d2 < 70 * 70;
+    if (IS_TOUCH && seenRooms && p.g.visible) {
+      const x = p.g.position.x, z = p.g.position.z, r = roomAt(x, z), inRoom = !r || seenRooms.has(r.key);
+      p.g.visible = inRoom && (x - camPos.x) * viewDir.x + (z - camPos.z) * viewDir.z > -1.5;
+      p.acc = Math.min(.5, (p.acc || 0) + dt); // da lontano bastano meno pose al secondo
+      if (p.g.visible && (d2 < 81 || (frames + (p.no ||= 1 + people.indexOf(p))) % 3 === 0)) { p.mixer.update(p.acc); p.acc = 0; }
+    } else if (near) p.mixer.update(dt);
   }
 }
 
@@ -1603,18 +1606,115 @@ if (soundBtn) soundBtn.addEventListener('click', () => { soundOn = !soundOn; sou
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 let intro = 0, frames = 0;
-let qAcc = 0, qN = 0, qLevel = 0;
+let qAcc = 0, qN = 0, qLevel = IS_TOUCH ? 1 : 0;
 function adapt(dt) {
   if (document.hidden || qLevel >= 3) return; qAcc += dt; qN++;
   if (qAcc > 4) { const fps = qN / qAcc; qAcc = 0; qN = 0; if (fps < 36 && fps > 4) { qLevel++; if (qLevel === 1) { gtao.enabled = false; } else if (qLevel === 2 && bloom) { bloom.enabled = false; } else if (qLevel === 2) { pixelRatio = 1; renderer.setPixelRatio(1); composer.setPixelRatio(1); } else { pixelRatio = .8; renderer.setPixelRatio(.8); composer.setPixelRatio(.8); } } }
 }
+// ogni sala in un gruppo: da dove ci si trova si accendono solo le sale visibili attraverso le porte
+const roomG = {}; let seenRooms = null;
+const matSig = m => { let k = m.type; for (const p of ['roughness', 'metalness', 'bumpScale', 'emissiveIntensity', 'envMapIntensity', 'opacity', 'transparent', 'blending', 'side', 'depthWrite', 'alphaTest', 'vertexColors', 'polygonOffset', 'toneMapped']) k += '|' + m[p]; for (const p of ['color', 'emissive']) k += '|' + (m[p] ? m[p].r + ',' + m[p].g + ',' + m[p].b : ''); for (const p in m) if (m[p] && m[p].isTexture) k += '|' + p + m[p].uuid; return k + (m.normalScale ? m.normalScale.x + ',' + m.normalScale.y : ''); };
+// cornici, lampade, cartellini e arredi fatti dello stesso materiale diventano un pezzo solo: stesso aspetto, molti meno disegni
+const NIENTE = new THREE.MeshBasicMaterial({ visible: false });
+async function mergeStatic(root) {
+  root.updateMatrixWorld(true); const sets = new Map(), all = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.visible || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
+    const g = o.geometry, multi = Array.isArray(o.material), n = g.index ? g.index.count : g.attributes.position.count;
+    const parts = multi ? g.groups.map(q => ({ m: o.material[q.materialIndex], s: q.start, c: q.count, q })) : [{ m: o.material, s: 0, c: n }];
+    const rec = { o, multi, left: parts.length }; let any = false;
+    for (const p of parts) {
+      if (!p.m || p.m.isMeshPhysicalMaterial || p.m.isShaderMaterial || p.m.userData.white || (p.m.vertexColors && !g.attributes.color)) continue;
+      const k = matSig(p.m) + (o.castShadow ? 'C' : '') + (o.receiveShadow ? 'R' : '') + o.renderOrder; p.rec = rec; any = true; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(p);
+    }
+    if (any) all.push(rec);
+  });
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), nuovi = [];
+  for (const list of sets.values()) {
+    if (list.length < 2) continue; await breathe();
+    const m = list[0].m, col = m.vertexColors; let I = 0; for (const p of list) I += p.c;
+    const P = [], N = [], U = [], C = [], idx = new Uint32Array(I); let at = 0, base = 0;
+    for (const p of list) {
+      const o = p.rec.o, g = o.geometry, a = g.attributes, ix = g.index, map = new Map(), flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < p.c; i++) {
+        const j = flip ? p.s + i - i % 3 + 2 - i % 3 : p.s + i, q = ix ? ix.getX(j) : j; let t = map.get(q);
+        if (t === undefined) {
+          t = base++; map.set(q, t); v.fromBufferAttribute(a.position, q).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z);
+          if (a.normal) v.fromBufferAttribute(a.normal, q).applyMatrix3(nm).normalize(); else v.set(0, 1, 0); N.push(v.x, v.y, v.z);
+          if (a.uv) U.push(a.uv.getX(q), a.uv.getY(q)); else U.push(0, 0); if (col) C.push(a.color.getX(q), a.color.getY(q), a.color.getZ(q));
+        }
+        idx[at++] = t;
+      }
+      if (p.rec.multi) (p.rec.via ||= new Set()).add(p.q);
+      p.rec.left--; await breathe();
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); if (col) G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    G.setIndex(new THREE.BufferAttribute(base < 65536 ? new Uint16Array(idx) : idx, 1));
+    const M1 = new THREE.Mesh(G, m), s = list[0].rec.o; M1.castShadow = s.castShadow; M1.receiveShadow = s.receiveShadow; M1.renderOrder = s.renderOrder; nuovi.push(M1);
+  }
+  for (const M1 of nuovi) root.add(M1);
+  for (const r of all) {
+    if (!r.left) { if (r.o.children.length) r.o.material = NIENTE; else r.o.removeFromParent(); }
+    else if (r.via) { const g = r.o.geometry, h = new THREE.BufferGeometry(); h.index = g.index; h.attributes = g.attributes; h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; h.groups = g.groups.filter(q => !r.via.has(q)); r.o.geometry = h; }
+  }
+}
+async function groupRooms() {
+  const skip = new Set([walkMark, dust, ringG, sun.target, ...people.map(p => p.g)]), box = new THREE.Box3();
+  scene.updateMatrixWorld();
+  for (const o of [...scene.children]) {
+    if (skip.has(o) || o.isLight || o.isCamera || o.isPoints || !o.visible) continue; let light = false; o.traverse(c => { if (c.isLight) light = true; }); if (light) continue;
+    box.setFromObject(o); if (box.isEmpty()) continue;
+    const R = ROOMS.find(r => box.min.x > r.x0 - .6 && box.max.x < r.x1 + .6 && box.min.z > r.z0 - .6 && box.max.z < r.z1 + .6); if (!R) continue;
+    const g = roomG[R.key] ||= new THREE.Group(); if (!g.parent) scene.add(g); g.add(o);
+  }
+  scene.updateMatrixWorld(); cullRooms();
+  for (const g of Object.values(roomG)) if (g.visible) await mergeStatic(g);
+  // arredi e quadri non si muovono: inutile ricalcolarne la posizione a ogni fotogramma
+  for (const g of Object.values(roomG)) { g.updateMatrixWorld(true); g.updateMatrixWorld = () => {}; }
+  for (const p of people) { const up = p.g.updateMatrixWorld; p.g.updateMatrixWorld = function (f) { if (this.visible) up.call(this, f); }; }
+}
+function cullRooms() {
+  if (whiteOn || !Object.keys(roomG).length) return;
+  const cx = camera.position.x, cz = camera.position.z, seen = new Set(), H = Math.PI;
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const go = (R, c, h, path) => { // c,h: direzione e mezza ampiezza di ciò che si vede passando dalle porte
+    seen.add(R.key);
+    for (const e of adj[R.key] || []) {
+      if (path.includes(e.to.key)) continue; const w = 2.9, ax = e.p.x + (e.horiz ? w : 0), az = e.p.z + (e.horiz ? 0 : w), bx = e.p.x - (e.horiz ? w : 0), bz = e.p.z - (e.horiz ? 0 : w);
+      let nc = c, nh = h;
+      if (Math.abs(e.horiz ? cz - e.p.z : cx - e.p.x) > 1.2) {
+        const a = Math.atan2(ax - cx, az - cz), d = wrap(Math.atan2(bx - cx, bz - cz) - a), m = a + d / 2, k = Math.abs(d) / 2;
+        if (h < H) { const o = wrap(m - c), lo = Math.max(-h, o - k), hi = Math.min(h, o + k); if (lo >= hi) continue; nc = c + (lo + hi) / 2; nh = (hi - lo) / 2; } else { nc = m; nh = k; }
+      }
+      go(e.to, nc, nh, [...path, e.to.key]);
+    }
+  };
+  const seeds = ROOMS.filter(r => cx > r.x0 - 1.2 && cx < r.x1 + 1.2 && cz > r.z0 - 1.2 && cz < r.z1 + 1.2);
+  if (!seeds.length) { for (const g of Object.values(roomG)) g.visible = true; seenRooms = null; return; }
+  const v = camera.getWorldDirection(new THREE.Vector3()), flat = Math.hypot(v.x, v.z) > .3, half = Math.min(H, Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) / Math.max(.3, Math.hypot(v.x, v.z)) + .25);
+  for (const r of seeds) go(r, flat ? Math.atan2(v.x, v.z) : 0, flat ? half : H, [r.key]);
+  for (const k in roomG) roomG[k].visible = seen.has(k); seenRooms = seen;
+}
 // prova generale prima di aprire: programmi grafici e immagini passano alla scheda grafica poco per volta,
 // così l'ingresso nel museo non scatta
+async function warmLater(list, sale) {
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  while (!started) await nap(500); await nap(2500);
+  for (const g of sale) { while (whiteOn) await nap(500); try { await mergeStatic(g); } catch (e) { console.warn(e); } }
+  for (const o of list) {
+    const tex = new Set(); o.traverse(c => { for (const m of [].concat(c.material || [])) for (const k in m) if (m[k] && m[k].isTexture && m[k].image && !m[k].isRenderTargetTexture) tex.add(m[k]); });
+    for (const t of tex) { while (document.hidden || whiteOn) await nap(500); if (t.version > 0 && renderer.properties.get(t).__version !== t.version) { const im = t.image; if (im.decode) await im.decode().catch(() => {}); try { renderer.initTexture(t); } catch (e) {} await nap(50); } }
+  }
+}
 async function warmUp() {
   const say = p => { warmP = p; updateLoad(); };
   const t0 = performance.now(), late = () => performance.now() - t0 > 15000;
   camera.position.set(0, 1.75, 6.6); camera.lookAt(0, 3.0, -14); camera.updateMatrixWorld(); scene.updateMatrixWorld();
-  const kids = scene.children.filter(o => !o.isLight);
+  if (IS_TOUCH && !whiteOn) { await groupRooms(); say(.04); }
+  // telefono: prima solo ciò che si vede dall'ingresso; il resto si prepara poco per volta durante la visita
+  const rg = new Set(Object.values(roomG)), far = p => { const r = seenRooms && roomAt(p.g.position.x, p.g.position.z); return r && !seenRooms.has(r.key); }, lontani = new Set(people.filter(far).map(p => p.g)), dopo = [];
+  const kids = scene.children.filter(o => !o.isLight && !rg.has(o) && !lontani.has(o)); for (const g of rg) if (g.visible) kids.push(...g.children); else dopo.push(g); dopo.push(...lontani);
+  if (IS_TOUCH) warmLater(dopo, [...rg].filter(g => !g.visible));
   for (let i = 0; i < kids.length; i++) {
     await breathe(); renderer.setRenderTarget(composer.renderTarget1);
     try { renderer.compile(kids[i], camera, scene); } finally { renderer.setRenderTarget(null); }
@@ -1623,7 +1723,7 @@ async function warmUp() {
   // su telefono e tablet solo le immagini in vista: la memoria grafica è poca
   const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const tex = new Set();
-  scene.traverse(o => { if (!o.material || (IS_TOUCH && o.isMesh && !o.isSkinnedMesh && !fr.intersectsObject(o))) return; for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image && !m[k].isRenderTargetTexture) tex.add(m[k]); });
+  for (const kid of IS_TOUCH ? kids : [scene]) kid.traverse(o => { if (!o.material || (IS_TOUCH && o.isMesh && !o.isSkinnedMesh && !fr.intersectsObject(o))) return; for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image && !m[k].isRenderTargetTexture) tex.add(m[k]); });
   const list = [...tex], seenIm = new Set();
   for (let i = 0; i < list.length && !late(); i += 24) {
     const part = list.slice(i, i + 24), dec = [];
@@ -1700,6 +1800,7 @@ function tickBody() {
   else if (focus) { const to = camForPainting(focus); camera.position.copy(to.pos); camera.quaternion.copy(to.q); }
   else { const c = playerCamTarget(); camera.position.copy(c.pos); camera.quaternion.copy(c.q); }
 
+  if (IS_TOUCH) cullRooms();
   if (peopleReady) updatePeople(dt, camera.position);
   const R = roomAt(player.pos.x, player.pos.z);
   if (started && R && R !== curRoom) onRoomChange(R);
@@ -1720,6 +1821,7 @@ function tickBody() {
   updateDust(dt, t); filmPass.uniforms.uTime.value = t;
   if (started && !focus && player.speed > .35) { const st = Math.floor(player.phase / Math.PI); if (st !== lastStep) { lastStep = st; footstep(); } }
   updateRefl(started && !whiteOn && qLevel < 2);
+  if (IS_TOUCH) { renderer.shadowMap.autoUpdate = !!warmNow; renderer.shadowMap.needsUpdate = frames % 3 === 0; }
   composer.render(dt);
 }
 const camTmp = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
@@ -1815,7 +1917,7 @@ setInterval(() => { if (started && whiteOn) try { ringHi(); } catch (e) {} }, 70
 document.getElementById('whiteBtn')?.addEventListener('click', e => { e.stopPropagation(); setWhite(!whiteOn); });
 if (store.get('museo-white') === '1') { const w = () => { if (started) setWhite(true); else setTimeout(w, 300); }; w(); }
 
-window.DBG = { get load() { return [loadDone, loadTotal, warmP, warmed]; }, REFL, bloom, setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); document.body.classList.add('inmuseo'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
+window.DBG = { roomG, get seen() { return seenRooms && [...seenRooms]; }, get load() { return [loadDone, loadTotal, warmP, warmed]; }, REFL, bloom, setWhite, canvasStats, renderer, scene, camera, composer, gtao, get frames() { return frames; }, get ft() { return focusTransition; }, player, paintings, ROOMS, people, start() { started = true; startEl.classList.add('hide'); document.body.classList.add('inmuseo'); }, focus: P => enterFocus(P), exit: () => exitFocus() };
 const fitScreen = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); };
 addEventListener('resize', fitScreen);
 { const z = renderer.getSize(new THREE.Vector2()); if (z.x !== innerWidth || z.y !== innerHeight) fitScreen(); }
